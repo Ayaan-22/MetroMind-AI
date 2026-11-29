@@ -1,0 +1,83 @@
+name: Test, Build and Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  test-and-build:
+    name: Test & Build Standalone Bundles
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install 2D Build Dependencies
+        run: |
+          npm ci --prefix 2d
+
+      - name: Run 2D Test Suite (14 Tests)
+        run: |
+          npm test --prefix 2d
+
+      - name: Run 3D Test Suite (91 Tests)
+        run: |
+          node --test 3d/tests/engine.test.cjs 3d/tests/app.test.cjs 3d/tests/select.test.cjs 3d/tests/city.test.cjs 3d/tests/traffic.test.cjs 3d/tests/traffic-flow.test.cjs
+
+      - name: Rebuild Standalone HTML Bundles
+        run: |
+          node 3d/scripts/build.cjs
+          npm run build --prefix 2d
+
+      - name: Verify Build Parity & Integrity
+        run: |
+          node 3d/scripts/build.cjs --check
+          npm run check:parity --prefix 2d
+
+      - name: Clean Up Build Artifacts (node_modules)
+        run: |
+          rm -rf 2d/node_modules
+
+      - name: Setup GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test-and-build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
