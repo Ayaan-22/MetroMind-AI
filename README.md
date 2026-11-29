@@ -1,8 +1,12 @@
 # MetroMind AI
 
-MetroMind is a browser simulator for pathfinding and reinforcement learning. Replay a search on the same map in **2D Grid Lab** and **3D City Studio**, then open either simulator to edit the map, compare algorithms, or train a Q-learning agent.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-ayaan--22.github.io%2FMetroMind--AI-9ce7c6?style=for-the-badge&logo=github&logoColor=101617&labelColor=151c1e)](https://ayaan-22.github.io/MetroMind-AI/)
+[![CI / CD](https://img.shields.io/github/actions/workflow/status/Ayaan-22/MetroMind-AI/deploy.yml?branch=main&style=for-the-badge&label=Build%20%26%20Deploy&logo=githubactions)](https://github.com/Ayaan-22/MetroMind-AI/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
-[Open the live dashboard](https://ayaan-22.github.io/MetroMind-AI/)
+> 🚀 **Live Demo:** Try the interactive simulator in your browser at **[https://ayaan-22.github.io/MetroMind-AI/](https://ayaan-22.github.io/MetroMind-AI/)**
+
+MetroMind is a browser simulator for pathfinding and reinforcement learning. Replay a search on the same map in **2D Grid Lab** and **3D City Studio**, then open either simulator to edit the map, compare algorithms, or train a Q-learning agent.
 
 ## Explore the dashboard
 
@@ -12,10 +16,10 @@ MetroMind is a browser simulator for pathfinding and reinforcement learning. Rep
 
 ## Choose an edition
 
-| Edition | What you can do | Offline file | Source |
-| --- | --- | --- | --- |
-| **2D Grid Lab** | Draw walls and weighted terrain, step through search history, and compare routes and explored cells on a flat grid. | [metromind-2d.html](metromind-2d.html) | [Grid Lab guide](2d/README.md) |
-| **3D City Studio** | Orbit a procedural city, build streets and adjust elevation in **Free Build**, and inspect routes and live search metrics. | [metromind-3d.html](metromind-3d.html) | [City Studio guide](3d/README.md) |
+| Edition | What you can do | Live Demo | Standalone File | Source |
+| --- | --- | --- | --- | --- |
+| **2D Grid Lab** | Draw walls and weighted terrain, step through search history, and compare routes and explored cells on a flat grid. | [Launch 2D](https://ayaan-22.github.io/MetroMind-AI/metromind-2d.html) | [metromind-2d.html](metromind-2d.html) | [Grid Lab guide](2d/README.md) |
+| **3D City Studio** | Orbit a procedural city, build streets and adjust elevation in **Free Build**, and inspect routes and live search metrics. | [Launch 3D](https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html) | [metromind-3d.html](metromind-3d.html) | [City Studio guide](3d/README.md) |
 
 Both editions share the dashboard’s dark mint theme, skyline mark, and typography. Grid Lab also offers a light theme.
 

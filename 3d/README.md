@@ -1,8 +1,10 @@
 # MetroMind AI — 3D City Studio
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%203D%20Studio-9ce7c6?style=for-the-badge&logo=github&logoColor=101617&labelColor=151c1e)](https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html)
+
 City Studio is MetroMind’s 3D workspace for building procedural cities, comparing nine pathfinding algorithms, and training Q-learning agents. It shares the dashboard’s dark mint palette, skyline mark, and system fonts. See the [synchronized route preview](../index.html#editions) and [algorithm capabilities](../index.html#algorithms).
 
-[Offline City Studio](../metromind-3d.html) · [2D Grid Lab guide](../2d/README.md)
+[Open Live 3D Studio](https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html) · [Offline City Studio](../metromind-3d.html) · [2D Grid Lab guide](../2d/README.md)
 
 ## Open the simulator
 

@@ -1,8 +1,10 @@
 # MetroMind AI — 2D Grid Lab
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%202D%20Lab-9ce7c6?style=for-the-badge&logo=github&logoColor=101617&labelColor=151c1e)](https://ayaan-22.github.io/MetroMind-AI/metromind-2d.html)
+
 Grid Lab is the flat-grid edition of MetroMind. Paint terrain, watch the search expand one cell at a time, and compare nine pathfinding algorithms on the same map. It shares the landing dashboard’s dark mint palette, skyline mark, and typography. The **Light theme** button in the header switches the workspace and canvas palette.
 
-[Offline Grid Lab](../metromind-2d.html) · [Dashboard and algorithm comparison](../index.html#algorithms) · [3D City Studio guide](../3d/README.md)
+[Open Live 2D Lab](https://ayaan-22.github.io/MetroMind-AI/metromind-2d.html) · [Offline Grid Lab](../metromind-2d.html) · [Dashboard and algorithm comparison](../index.html#algorithms) · [3D City Studio guide](../3d/README.md)
 
 ## Quick start
 
