@@ -47,7 +47,9 @@ function init() {
   updateWeight(heuristicWeight);
   changeAlgorithm(currentAlgorithm);
   setTool(currentTool);
-  UI.showOnboarding();
+  const phase = window.location ? new URLSearchParams(window.location.search).get(Config.RushHour.preset) : null;
+  if (Config.RushHour.isPhase(phase)) loadRushHour(phase);
+  else UI.showOnboarding();
   QLearning.updateRLStats();
 }
 
@@ -61,7 +63,7 @@ function draw() {
 // ═══════════════════════════════════════════════════════
 // CORE SEARCH LOGIC
 // ═══════════════════════════════════════════════════════
-function startSearch() {
+function startSearch(instant = false) {
   if (Grid.startNode.r === Grid.goalNode.r && Grid.startNode.c === Grid.goalNode.c) {
     UI.showToast("⚠ Start and goal cannot overlap", "warn");
     return;
@@ -105,7 +107,12 @@ function startSearch() {
   const stepBtn = document.getElementById("stepBtn");
   if (stepBtn) stepBtn.disabled = currentAlgorithm === 'dstarlite';
   
-  runAnimation();
+  if (instant) {
+    while (!searchState.done) advanceSearch();
+    draw();
+  } else {
+    runAnimation();
+  }
 }
 
 function resetPath(silent = false) {
@@ -147,6 +154,7 @@ function resetPath(silent = false) {
   
   UI.updateStats(0, "—", 0, "—");
   UI.updateListDisplays(null);
+  updateRushHourReadout();
   draw();
 }
 
@@ -154,6 +162,7 @@ function clearAll() {
   resetPath(true);
   if (QLearning.rlAgent) QLearning.resetRLAgent();
   Grid.initGrid();
+  syncRushHourControls();
   UI.setStatus("", "Canvas cleared");
   UI.logEntry("info", "✕ Grid cleared");
   draw();
@@ -190,6 +199,14 @@ function togglePlayPause() {
   }
 }
 
+function advanceSearch() {
+  Algorithms.searchStep(
+    searchState, Grid.grid, Grid.terrainGrid, Grid.COLS, Grid.ROWS, allowDiagonals,
+    Grid.goalNode, Grid.startNode, heuristicWeight, currentAlgorithm,
+    UI.logEntry, UI.setStatus, UI.showToast, onSearchComplete
+  );
+}
+
 function runAnimation() {
   stopAnim();
   window._setBgSearchActive?.(true);
@@ -202,22 +219,7 @@ function runAnimation() {
     }
     const batchSize = Math.max(1, Math.floor(animSpeed / 10));
     for (let i = 0; i < batchSize && searchState && !searchState.done; i++) {
-      Algorithms.searchStep(
-        searchState,
-        Grid.grid,
-        Grid.terrainGrid,
-        Grid.COLS,
-        Grid.ROWS,
-        allowDiagonals,
-        Grid.goalNode,
-        Grid.startNode,
-        heuristicWeight,
-        currentAlgorithm,
-        UI.logEntry,
-        UI.setStatus,
-        UI.showToast,
-        onSearchComplete
-      );
+      advanceSearch();
       stepCount++;
       const counterEl = document.getElementById("stepCounter");
       if (counterEl) counterEl.textContent = "step " + stepCount;
@@ -307,6 +309,7 @@ function onSearchComplete() {
     Grid.canvas.classList.remove('running');
     updateStatsUI();
   }
+  updateRushHourReadout();
 }
 
 function updateStatsUI() {
@@ -434,6 +437,7 @@ function updateGridSize() {
     resetPath(true);
     Grid.setGridDims(cols, rows);
     Grid.initGrid();
+    syncRushHourControls();
     Grid.resizeCanvas(draw);
     resetPath(true);
     UI.logEntry("info", `Grid resized to ${cols}×${rows}`);
@@ -448,10 +452,55 @@ function applyPreset(c, r) {
   updateGridSize();
 }
 
+function updateRushHourReadout() {
+  const result = document.getElementById('rushHourResult');
+  if (!result) return;
+  const path = searchState?.finalPath;
+  result.textContent = Grid.terrainGrid.trafficPhase && path
+    ? Config.RushHour.summary(searchState.solutionCost, Config.RushHour.distance(path, node => node))
+    : Grid.terrainGrid.trafficPhase && searchState?.done ? 'No route found' : '';
+}
+
+function syncRushHourControls() {
+  const phase = Grid.terrainGrid.trafficPhase;
+  const controls = document.getElementById('rushHourControls');
+  controls.hidden = !phase;
+  if (!phase) return;
+  document.getElementById('rushHourPhase').value = phase;
+  document.getElementById('rushHourDescription').textContent = Config.RushHour.phases[phase].description;
+  updateRushHourReadout();
+}
+
+function loadRushHour(phase = 'clear') {
+  resetPath(true);
+  if (QLearning.rlAgent) QLearning.resetRLAgent();
+  Grid.initRushHour(phase);
+  document.getElementById('mazeCols').value = Grid.COLS;
+  document.getElementById('mazeRows').value = Grid.ROWS;
+  document.getElementById('allowDiagonals').checked = false;
+  allowDiagonals = false;
+  Heuristics.setHeuristic('manhattan');
+  changeAlgorithm('astar');
+  updateWeight(1);
+  document.getElementById('weightSlider').value = 1;
+  syncRushHourControls();
+  Grid.resizeCanvas(draw);
+  startSearch(true);
+}
+
+function changeRushHourPhase(phase) {
+  if (!Grid.terrainGrid.trafficPhase || !Config.RushHour.isPhase(phase)) return;
+  if (QLearning.rlAgent) QLearning.resetRLAgent();
+  Grid.terrainGrid.trafficPhase = phase;
+  syncRushHourControls();
+  startSearch(true);
+}
+
 function loadMaze(type) {
   resetPath(true);
   QLearning.stopRLTraining();
   Grid.initGrid();
+  syncRushHourControls();
   document.getElementById('canvasEmptyState')?.classList.add('hidden');
   if (type === 'recursive') {
     Maze.generateRecursive(Grid.ROWS, Grid.COLS, Grid.grid, Grid.startNode, Grid.goalNode, UI.logEntry);
@@ -504,7 +553,10 @@ function exportGridJSON() {
     rows: Grid.ROWS,
     cols: Grid.COLS,
     start: Grid.startNode,
-    goal: Grid.goalNode
+    goal: Grid.goalNode,
+    ...(Grid.terrainGrid.trafficPhase ? {
+      preset: Config.RushHour.preset, trafficPhase: Grid.terrainGrid.trafficPhase
+    } : {})
   };
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -613,6 +665,8 @@ function setupEventListeners() {
   document.getElementById("mazeRows")?.addEventListener("change", updateGridSize);
   
   // Grid Presets
+  document.getElementById('loadRushHour')?.addEventListener('click', () => loadRushHour());
+  document.getElementById('rushHourPhase')?.addEventListener('change', event => changeRushHourPhase(event.target.value));
   document.querySelectorAll(".maze-btn[data-preset]").forEach(btn => {
     const [c, r] = btn.getAttribute("data-preset").split(",").map(Number);
     btn.addEventListener("click", () => applyPreset(c, r));

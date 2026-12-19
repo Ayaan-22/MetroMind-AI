@@ -104,6 +104,8 @@ Compare algorithms against the same city, inspect live route/search statistics, 
 
 ### Display and traffic
 
+Open **Maps → Downtown rush hour** and switch phases in **Downtown traffic**. The map shows signal approaches in amber, and cars slow on queued blocks. The phase changes the route’s actual search costs and refreshes the distance and ETA. Traffic in this scenario comes from fixed simulated snapshots, so orbiting the scene or pausing vehicle animation does not change the estimate.
+
 City camera and lighting controls provide isometric, top-down and street views, day/dusk/night lighting, automatic orbit, traffic visibility, reduced motion and rendering quality. Focus mode hides the interface. The city is a procedural simulation; roads, traffic and buildings visualize the editable grid rather than live map or traffic data.
 
 The route uses thick geometry and a larger moving beacon, drawn above buildings and overlays so the full searched path stays visible. **Display** includes **Q-value landscape** and **Floating particles** switches. Both start enabled. The landscape updates from the Q-learning agent's actual best legal-action value at each visited cell, independently of the heatmap and policy arrows. Column height follows the logarithmic magnitude of Q; mint means nonnegative and violet means negative. Heights are capped for readability, so they indicate value magnitude rather than a linear numeric scale. Unvisited, blocked and undeveloped cells have no columns. Resetting the agent, changing the map or leaving Learning clears the landscape.

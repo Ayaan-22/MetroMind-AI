@@ -34,6 +34,31 @@
   --mm-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
+.rush-hour-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--mm-text);
+  font: 0.82rem/1.45 var(--mm-sans);
+}
+
+.rush-hour-controls[hidden] { display: none; }
+.rush-hour-controls label { font-weight: 600; }
+.rush-hour-controls select {
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--mm-control-line);
+  border-radius: 5px;
+  background: var(--mm-raised);
+  color: inherit;
+  font: inherit;
+}
+.rush-hour-controls select:focus-visible { outline: 2px solid var(--mm-mint); outline-offset: 2px; }
+.rush-hour-readout { display: grid; gap: 2px; color: var(--mm-muted); }
+.rush-hour-readout output { color: var(--mm-mint); font: 0.75rem/1.4 var(--mm-mono); }
+.rush-hour-readout output:empty { display: none; }
+
 .mm-mark {
   position: relative;
   display: block;
@@ -1293,6 +1318,11 @@ input[type="range"]:focus-visible {
   background: var(--bg);
   position: relative;
 }
+.canvas-wrap .rush-hour-controls { flex-shrink: 0; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--br1); }
+[data-theme="light"] .canvas-wrap .rush-hour-controls { color: var(--tx1); }
+[data-theme="light"] .canvas-wrap .rush-hour-controls select { background: var(--bg2); border-color: var(--br3); }
+[data-theme="light"] .canvas-wrap .rush-hour-readout { color: var(--tx2); }
+[data-theme="light"] .canvas-wrap .rush-hour-readout output { color: var(--accent); }
 .canvas-toolbar {
   padding: 8px 12px;
   border-bottom: 1px solid var(--br1);
@@ -2668,6 +2698,7 @@ body.fullscreen .statusbar {
           <div class="sb-section" id="sec-mazes">
             <div class="sb-label sec-label">Maze Templates</div>
             <div class="maze-grid">
+              <button class="maze-btn" id="loadRushHour">Downtown rush hour</button>
               <button class="maze-btn" data-type="empty">Empty</button>
               <button class="maze-btn" data-type="maze1">Corridor</button>
               <button class="maze-btn" data-type="spiral">Spiral</button>
@@ -2855,6 +2886,15 @@ body.fullscreen .statusbar {
           <div class="toolbar-sep" role="separator"></div>
           <button class="tool-btn" id="btnCompareAll" title="Compare all algorithms (X)">⚡ Compare All</button>
         </div>
+        <div class="rush-hour-controls" id="rushHourControls" hidden>
+          <label for="rushHourPhase">Downtown traffic</label>
+          <select id="rushHourPhase">
+            <option value="clear">15:45 · Clear</option>
+            <option value="building">16:30 · Building</option>
+            <option value="peak">17:15 · Peak</option>
+          </select>
+          <div class="rush-hour-readout"><span id="rushHourDescription"></span><output id="rushHourResult" aria-live="polite"></output></div>
+        </div>
         <div class="grid-container">
           <!-- Empty state overlay -->
           <div
@@ -2926,7 +2966,91 @@ body.fullscreen .statusbar {
     <div id="dragGhost"></div>
     <script>
 (() => {
+  // js/rush-hour.js
+  (() => {
+    "use strict";
+    const preset = "rush-hour";
+    const size = 30;
+    const blockMeters = 75;
+    const avenueSpeed = 50;
+    const localSpeed = 30;
+    const secondsPerCost = blockMeters * 3.6 / avenueSpeed;
+    const avenue = 14;
+    const streetRows = [5, 10, avenue, 18, 24];
+    const streetColumns = [3, 8, 14, 21, 26];
+    const start = { r: avenue, c: 3 };
+    const goal = { r: avenue, c: 26 };
+    const colors = Object.freeze({
+      asphalt: "#333A40",
+      concrete: "#B8B4AA",
+      brick: "#8B6455",
+      foliage: "#52654A",
+      streetlight: "#F0C27B",
+      route: "#9CE7C6",
+      delay: "#D5B982",
+      closure: "#D97770"
+    });
+    const phases = Object.freeze({
+      clear: { label: "15:45 · Clear", queues: [0, 0], description: "Central Avenue is moving freely." },
+      building: { label: "16:30 · Building", queues: [5, 7], description: "Queues are forming at the two Central Avenue signals." },
+      peak: { label: "17:15 · Peak", queues: [29, 36], description: "Signal queues slow Central Avenue. Longer side streets can be faster." }
+    });
+    const signals = [
+      { c: 14, approach: 5, wait: 6 },
+      { c: 21, approach: 6, wait: 8 }
+    ];
+    const isPhase = (value) => Object.hasOwn(phases, value);
+    const isStreet = (r, c) => streetRows.includes(r) && c >= start.c && c <= goal.c || streetColumns.includes(c) && r >= streetRows[0] && r <= streetRows.at(-1);
+    const isSignal = (r, c) => r === avenue && signals.some((signal) => signal.c === c);
+    function queueAt(r, c, phase) {
+      if (r !== avenue || !isPhase(phase)) return 0;
+      for (const [i, signal] of signals.entries()) {
+        const blocksBack = signal.c - c;
+        if (blocksBack < 1 || blocksBack > signal.approach) continue;
+        return Math.max(0, Math.min(6, phases[phase].queues[i] - (blocksBack - 1) * 6));
+      }
+      return 0;
+    }
+    function delayAt(r, c, phase) {
+      const signal = r === avenue && signals.find((item) => item.c === c);
+      return (signal ? signal.wait : 0) + queueAt(r, c, phase) * 3.6;
+    }
+    function costAt(r, c, phase, terrainMultiplier = 1) {
+      const travelSeconds = blockMeters * 3.6 / (r === avenue ? avenueSpeed : localSpeed);
+      return (travelSeconds * terrainMultiplier + delayAt(r, c, phase)) / secondsPerCost;
+    }
+    function summary(cost, blocks) {
+      const seconds = Math.round(cost * secondsPerCost);
+      const distance2 = Math.round(blocks * blockMeters);
+      const distanceLabel = distance2 < 1e3 ? distance2 + " m" : (distance2 / 1e3).toFixed(2) + " km";
+      return distanceLabel + " · ETA " + Math.floor(seconds / 60) + " min " + String(seconds % 60).padStart(2, "0") + " s";
+    }
+    const distance = (path, position) => path.slice(1).reduce((sum, node, i) => {
+      const from = position(path[i]), to = position(node);
+      return sum + Math.hypot(to.r - from.r, to.c - from.c);
+    }, 0);
+    const scenario = Object.freeze({
+      preset,
+      size,
+      start,
+      goal,
+      avenue,
+      colors,
+      phases,
+      isPhase,
+      isStreet,
+      isSignal,
+      costAt,
+      delayAt,
+      queueAt,
+      summary,
+      distance
+    });
+    globalThis.MetroRushHour = scenario;
+  })();
+
   // js/config.js
+  var RushHour = globalThis.MetroRushHour;
   var COLS_INITIAL = 50;
   var ROWS_INITIAL = 30;
   var CELL_MIN = 8;
@@ -2947,6 +3071,10 @@ body.fullscreen .statusbar {
     [TRAFFIC]: 3,
     [MUD]: 10
   };
+  function terrainCostAt(terrain, r, c) {
+    const base = TERRAIN_COST[terrain[r]?.[c]] ?? 1;
+    return terrain.trafficPhase ? RushHour.costAt(r, c, terrain.trafficPhase, base) : base;
+  }
   var TOAST_ICONS = {
     success: "✓",
     warn: "⚠",
@@ -3613,6 +3741,18 @@ body.fullscreen .statusbar {
     grid[startNode.r][startNode.c] = START;
     grid[goalNode.r][goalNode.c] = GOAL;
   }
+  function initRushHour(phase) {
+    setGridDims(RushHour.size, RushHour.size);
+    initGrid();
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) grid[r][c] = RushHour.isStreet(r, c) ? EMPTY : WALL;
+    }
+    startNode = { ...RushHour.start };
+    goalNode = { ...RushHour.goal };
+    grid[startNode.r][startNode.c] = START;
+    grid[goalNode.r][goalNode.c] = GOAL;
+    terrainGrid.trafficPhase = phase;
+  }
   function syncRippleCanvas() {
     const rect = canvas.getBoundingClientRect();
     rippleCanvas.style.left = canvas.offsetLeft + "px";
@@ -3740,6 +3880,13 @@ body.fullscreen .statusbar {
     const showCost = document.getElementById("showCost")?.checked || searchState2 && !searchState2.done;
     const isDarkMode = document.documentElement.getAttribute("data-theme") !== "light";
     const fogActive = searchState2 && !searchState2.done;
+    const trafficPhase = terrainGrid.trafficPhase;
+    if (trafficPhase && isDarkMode) {
+      C[EMPTY] = RushHour.colors.asphalt;
+      C[WALL] = "#55514b";
+      C.wallStroke = "#403c38";
+      C[GOAL] = RushHour.colors.closure;
+    }
     function drawTerrain(r, c, x, y) {
       const t = terrainGrid[r] && terrainGrid[r][c];
       if (!t) return;
@@ -3868,6 +4015,14 @@ body.fullscreen .statusbar {
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText("G", x + CELL / 2, y + CELL / 2 + 1);
+        }
+        if (trafficPhase && s !== WALL) {
+          const queue = RushHour.queueAt(r, c, trafficPhase);
+          if (queue || RushHour.isSignal(r, c)) {
+            ctx.fillStyle = queue ? RushHour.colors.delay : RushHour.colors.streetlight;
+            const width = Math.max(2, CELL * (queue || 2) / 8);
+            ctx.fillRect(x + (CELL - width) / 2, y + CELL * 0.76, width, Math.max(2, CELL * 0.13));
+          }
         }
       }
     }
@@ -4054,7 +4209,7 @@ body.fullscreen .statusbar {
     cost(from, to) {
       if (this.gr[from.r][from.c] === WALL || this.gr[to.r][to.c] === WALL) return Infinity;
       const distance = from.r !== to.r && from.c !== to.c ? Math.SQRT2 : 1;
-      return distance * (TERRAIN_COST[this.terrainGrid[to.r]?.[to.c]] || 1);
+      return distance * terrainCostAt(this.terrainGrid, to.r, to.c);
     }
     paint(node, value) {
       const cell = this.gr[node.r][node.c];
@@ -4197,8 +4352,7 @@ body.fullscreen .statusbar {
   };
   function getCellTerrainCost(r, c, ROWS2, COLS2, terrainGrid2) {
     if (r < 0 || r >= ROWS2 || c < 0 || c >= COLS2) return 1;
-    const t = terrainGrid2[r] && terrainGrid2[r][c];
-    return TERRAIN_COST[t] || 1;
+    return terrainCostAt(terrainGrid2, r, c);
   }
   function getNeighbors(r, c, ROWS2, COLS2, grid2, terrainGrid2, allowDiagonals2) {
     let dirs = [
@@ -4369,13 +4523,14 @@ body.fullscreen .statusbar {
     const { algo, gn, gr } = state;
     const paintGrid = gr === grid2;
     const offscreen = gr !== grid2;
+    const reportedCost = (cost) => terrainGrid2.trafficPhase ? cost : Math.round(cost);
     if (algo === "dstarlite") {
       if (state.done) return;
       state.step();
       if (state.done && onDone) onDone(state.finalPath, state);
       return;
     }
-    if (algo === "jps") {
+    if (algo === "jps" && !terrainGrid2.trafficPhase) {
       if (state.done || state.openSet.size === 0) {
         if (!state.done) {
           if (!offscreen) {
@@ -4396,7 +4551,7 @@ body.fullscreen .statusbar {
       if (cur2.r === gn.r && cur2.c === gn.c) {
         const path = reconstructPath(state.cameFrom, key2);
         state.finalPath = path.slice();
-        state.solutionCost = Math.round(cur2.g);
+        state.solutionCost = reportedCost(cur2.g);
         if (!offscreen) {
           logEntry2("success", `✓ JPS path! ${path.length} steps, cost ${Math.round(cur2.g)}`);
           setStatus2("done", `Path found — ${path.length} steps · cost ${Math.round(cur2.g)}`);
@@ -4454,7 +4609,7 @@ body.fullscreen .statusbar {
       if (cur2.r === gn.r && cur2.c === gn.c) {
         const path = reconstructPath(state.cameFrom, key2);
         state.finalPath = path.slice();
-        state.solutionCost = Math.round(cur2.g);
+        state.solutionCost = reportedCost(cur2.g);
         if (!offscreen) {
           logEntry2("success", `✓ Theta* path! ${path.length} steps, cost ${Math.round(cur2.g)}`);
           setStatus2("done", `Path found — ${path.length} steps · cost ${Math.round(cur2.g)}`);
@@ -4478,7 +4633,7 @@ body.fullscreen .statusbar {
           if (gpNd) gpG = gpNd.g;
         }
         let tg, cameFromKey;
-        if (parentKey && lineOfSight(gpR, gpC, nb.r, nb.c, gr, ROWS2, COLS2)) {
+        if (!terrainGrid2.trafficPhase && parentKey && lineOfSight(gpR, gpC, nb.r, nb.c, gr, ROWS2, COLS2)) {
           const dist = Math.sqrt((nb.r - gpR) ** 2 + (nb.c - gpC) ** 2);
           tg = gpG + dist;
           cameFromKey = parentKey;
@@ -4528,7 +4683,7 @@ body.fullscreen .statusbar {
         bwdPath.reverse();
         const path = [...fwdPath, ...bwdPath.slice(1)];
         state.finalPath = path.slice();
-        state.solutionCost = Math.round(path.slice(1).reduce((cost, node, i) => {
+        state.solutionCost = reportedCost(path.slice(1).reduce((cost, node, i) => {
           const previous = path[i];
           return cost + Math.hypot(node.r - previous.r, node.c - previous.c) * getCellTerrainCost(node.r, node.c, ROWS2, COLS2, terrainGrid2);
         }, 0));
@@ -4544,7 +4699,8 @@ body.fullscreen .statusbar {
       for (const nb of getNeighbors(cur2.r, cur2.c, ROWS2, COLS2, gr, terrainGrid2, allowDiagonals2)) {
         const nbKey = `${nb.r},${nb.c}`;
         if (activeClosed.has(nbKey)) continue;
-        const tg = cur2.g + nb.cost;
+        const edgeCost = terrainGrid2.trafficPhase && !fwd ? Math.hypot(nb.r - cur2.r, nb.c - cur2.c) * terrainCostAt(terrainGrid2, cur2.r, cur2.c) : nb.cost;
+        const tg = cur2.g + edgeCost;
         const h = heuristic(nb, nodeTarget) * heuristicWeight2;
         const nodeStore = fwd ? state.nodeMap : state.bNodeMap;
         const ex = nodeStore[nbKey];
@@ -4575,7 +4731,7 @@ body.fullscreen .statusbar {
     if (cur.r === gn.r && cur.c === gn.c) {
       const path = reconstructPath(state.cameFrom, key);
       state.finalPath = path.slice();
-      state.solutionCost = Math.round(cur.g);
+      state.solutionCost = reportedCost(cur.g);
       state.done = true;
       if (!offscreen) {
         logEntry2("success", `✓ Path found! ${path.length} steps, cost ${state.solutionCost}`);
@@ -5320,10 +5476,11 @@ body.fullscreen .statusbar {
     return Object.entries(ALGORITHM_NAMES).map(([algo, name]) => {
       const copy = grid2.map((row) => row.map((v) => v === WALL ? WALL : EMPTY));
       const costs = terrain.map((row) => [...row]);
+      costs.trafficPhase = terrain.trafficPhase;
       copy[start.r][start.c] = START;
       copy[goal.r][goal.c] = GOAL;
       const state = initSearch(algo, { ...start }, { ...goal }, copy, costs, allowDiagonals2, weight);
-      const skipped = algo === "jps" && allowDiagonals2;
+      const skipped = algo === "jps" && allowDiagonals2 && !terrain.trafficPhase;
       let steps = 0;
       while (!skipped && !state.done && steps++ < rows * cols * 20) {
         searchStep(
@@ -5576,7 +5733,9 @@ body.fullscreen .statusbar {
     updateWeight(heuristicWeight);
     changeAlgorithm(currentAlgorithm);
     setTool(currentTool);
-    showOnboarding();
+    const phase = window.location ? new URLSearchParams(window.location.search).get(RushHour.preset) : null;
+    if (RushHour.isPhase(phase)) loadRushHour(phase);
+    else showOnboarding();
     updateRLStats();
   }
   function draw() {
@@ -5585,7 +5744,7 @@ body.fullscreen .statusbar {
       drawRLOverlay(ctx, CELL, ROWS, COLS, grid, allowDiagonals);
     }
   }
-  function startSearch() {
+  function startSearch(instant = false) {
     if (startNode.r === goalNode.r && startNode.c === goalNode.c) {
       showToast("⚠ Start and goal cannot overlap", "warn");
       return;
@@ -5621,7 +5780,12 @@ body.fullscreen .statusbar {
     canvas.classList.add("running");
     const stepBtn = document.getElementById("stepBtn");
     if (stepBtn) stepBtn.disabled = currentAlgorithm === "dstarlite";
-    runAnimation();
+    if (instant) {
+      while (!searchState.done) advanceSearch();
+      draw();
+    } else {
+      runAnimation();
+    }
   }
   function resetPath(silent = false) {
     stopAnim();
@@ -5657,12 +5821,14 @@ body.fullscreen .statusbar {
     canvas.classList.remove("running", "done");
     updateStats(0, "—", 0, "—");
     updateListDisplays(null);
+    updateRushHourReadout();
     draw();
   }
   function clearAll() {
     resetPath(true);
     if (rlAgent) resetRLAgent();
     initGrid();
+    syncRushHourControls();
     setStatus("", "Canvas cleared");
     logEntry("info", "✕ Grid cleared");
     draw();
@@ -5697,6 +5863,24 @@ body.fullscreen .statusbar {
       if (stepBtn) stepBtn.disabled = true;
     }
   }
+  function advanceSearch() {
+    searchStep(
+      searchState,
+      grid,
+      terrainGrid,
+      COLS,
+      ROWS,
+      allowDiagonals,
+      goalNode,
+      startNode,
+      heuristicWeight,
+      currentAlgorithm,
+      logEntry,
+      setStatus,
+      showToast,
+      onSearchComplete
+    );
+  }
   function runAnimation() {
     stopAnim();
     window._setBgSearchActive?.(true);
@@ -5709,22 +5893,7 @@ body.fullscreen .statusbar {
       }
       const batchSize = Math.max(1, Math.floor(animSpeed / 10));
       for (let i = 0; i < batchSize && searchState && !searchState.done; i++) {
-        searchStep(
-          searchState,
-          grid,
-          terrainGrid,
-          COLS,
-          ROWS,
-          allowDiagonals,
-          goalNode,
-          startNode,
-          heuristicWeight,
-          currentAlgorithm,
-          logEntry,
-          setStatus,
-          showToast,
-          onSearchComplete
-        );
+        advanceSearch();
         stepCount++;
         const counterEl = document.getElementById("stepCounter");
         if (counterEl) counterEl.textContent = "step " + stepCount;
@@ -5806,6 +5975,7 @@ body.fullscreen .statusbar {
       canvas.classList.remove("running");
       updateStatsUI();
     }
+    updateRushHourReadout();
   }
   function updateStatsUI() {
     if (!searchState) return;
@@ -5915,6 +6085,7 @@ body.fullscreen .statusbar {
       resetPath(true);
       setGridDims(cols, rows);
       initGrid();
+      syncRushHourControls();
       resizeCanvas(draw);
       resetPath(true);
       logEntry("info", `Grid resized to ${cols}×${rows}`);
@@ -5927,10 +6098,49 @@ body.fullscreen .statusbar {
     if (rInput) rInput.value = r;
     updateGridSize();
   }
+  function updateRushHourReadout() {
+    const result = document.getElementById("rushHourResult");
+    if (!result) return;
+    const path = searchState?.finalPath;
+    result.textContent = terrainGrid.trafficPhase && path ? RushHour.summary(searchState.solutionCost, RushHour.distance(path, (node) => node)) : terrainGrid.trafficPhase && searchState?.done ? "No route found" : "";
+  }
+  function syncRushHourControls() {
+    const phase = terrainGrid.trafficPhase;
+    const controls = document.getElementById("rushHourControls");
+    controls.hidden = !phase;
+    if (!phase) return;
+    document.getElementById("rushHourPhase").value = phase;
+    document.getElementById("rushHourDescription").textContent = RushHour.phases[phase].description;
+    updateRushHourReadout();
+  }
+  function loadRushHour(phase = "clear") {
+    resetPath(true);
+    if (rlAgent) resetRLAgent();
+    initRushHour(phase);
+    document.getElementById("mazeCols").value = COLS;
+    document.getElementById("mazeRows").value = ROWS;
+    document.getElementById("allowDiagonals").checked = false;
+    allowDiagonals = false;
+    setHeuristic("manhattan");
+    changeAlgorithm("astar");
+    updateWeight(1);
+    document.getElementById("weightSlider").value = 1;
+    syncRushHourControls();
+    resizeCanvas(draw);
+    startSearch(true);
+  }
+  function changeRushHourPhase(phase) {
+    if (!terrainGrid.trafficPhase || !RushHour.isPhase(phase)) return;
+    if (rlAgent) resetRLAgent();
+    terrainGrid.trafficPhase = phase;
+    syncRushHourControls();
+    startSearch(true);
+  }
   function loadMaze2(type) {
     resetPath(true);
     stopRLTraining();
     initGrid();
+    syncRushHourControls();
     document.getElementById("canvasEmptyState")?.classList.add("hidden");
     if (type === "recursive") {
       generateRecursive(ROWS, COLS, grid, startNode, goalNode, logEntry);
@@ -5980,7 +6190,11 @@ body.fullscreen .statusbar {
       rows: ROWS,
       cols: COLS,
       start: startNode,
-      goal: goalNode
+      goal: goalNode,
+      ...terrainGrid.trafficPhase ? {
+        preset: RushHour.preset,
+        trafficPhase: terrainGrid.trafficPhase
+      } : {}
     };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -6059,6 +6273,8 @@ body.fullscreen .statusbar {
     document.getElementById("showCost")?.addEventListener("change", () => draw());
     document.getElementById("mazeCols")?.addEventListener("change", updateGridSize);
     document.getElementById("mazeRows")?.addEventListener("change", updateGridSize);
+    document.getElementById("loadRushHour")?.addEventListener("click", () => loadRushHour());
+    document.getElementById("rushHourPhase")?.addEventListener("change", (event) => changeRushHourPhase(event.target.value));
     document.querySelectorAll(".maze-btn[data-preset]").forEach((btn) => {
       const [c, r] = btn.getAttribute("data-preset").split(",").map(Number);
       btn.addEventListener("click", () => applyPreset(c, r));

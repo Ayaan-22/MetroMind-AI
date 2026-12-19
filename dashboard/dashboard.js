@@ -2,13 +2,14 @@
   'use strict';
 
   const byId = id => document.getElementById(id);
-  const { Grid, SearchSession, algorithms, terrain: terrainTypes } = window.MetroEngine;
-  const grid = new Grid(30).generate('downtown', 2084);
+  const { Grid, SearchSession, algorithms, terrain: terrainTypes, rushHour } = window.MetroEngine;
+  const grid = new Grid(rushHour.size).generate(rushHour.preset);
   const gridCanvas = byId('grid-canvas');
   const gridContext = gridCanvas.getContext('2d');
   const cityCanvas = byId('city-canvas');
   const demoBar = byId('demo-bar');
   const algorithm = byId('demo-algorithm');
+  const traffic = byId('demo-traffic');
   const play = byId('demo-play');
   const note = byId('demo-note');
   const algorithmRows = byId('algorithm-rows');
@@ -16,13 +17,13 @@
   const lightingButton = byId('city-light');
   const compassButton = byId('city-north');
   const lightingModes = [
+    { mode: 'day', label: 'Day', icon: 'sun', ambient: .8, sun: 1.72, rim: .4, exposure: 1.1 },
     { mode: 'dusk', label: 'Dusk', icon: 'dusk', ambient: .66, sun: 1.7, rim: .66, exposure: 1.24 },
-    { mode: 'night', label: 'Night', icon: 'moon', ambient: .44, sun: .38, rim: .65, exposure: 1.2 },
-    { mode: 'day', label: 'Day', icon: 'sun', ambient: .8, sun: 1.72, rim: .4, exposure: 1.1 }
+    { mode: 'night', label: 'Night', icon: 'moon', ambient: .44, sun: .38, rim: .65, exposure: 1.2 }
   ];
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(pointer: coarse)');
-  const terrain = ['#293d35', '#1a2b27', '#3d5246', '#67563c', '#47424c'];
+  const terrain = [rushHour.colors.asphalt, '#53504a', '#41484e', '#67563c', '#47424c'];
   const statusLabels = {
     preview: 'Route preview',
     running: 'Searching both views',
@@ -59,7 +60,7 @@
       gridCanvas.height = pixelsHigh;
     }
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.fillStyle = '#111f1c';
+    context.fillStyle = '#151c1e';
     context.fillRect(0, 0, width, height);
 
     const tileHeight = Math.floor(Math.min((height - 31) / grid.size, (width - 42) / grid.size));
@@ -90,6 +91,12 @@
     for (let i = 0; i < grid.count; i++) {
       context.fillStyle = session.frontier.has(i) ? '#d5b982' : session.visited.has(i) ? '#4d9483' : terrain[grid.types[i]];
       context.fillRect(x(i), y(i), tileWidth - .75, tileHeight - .75);
+      const queued = grid.queueVehicles(i);
+      if (queued || grid.isTrafficSignal(i)) {
+        context.fillStyle = queued ? rushHour.colors.delay : rushHour.colors.streetlight;
+        const width = Math.max(2, tileWidth * (queued || 2) / 8);
+        context.fillRect(x(i) + (tileWidth - width) / 2, y(i) + tileHeight * .72, width, Math.max(1, tileHeight * .14));
+      }
     }
     context.strokeStyle = '#54706e';
     context.strokeRect(left - 1.5, top - 1.5, spanX + 2, spanY + 2);
@@ -123,7 +130,7 @@
       context.shadowBlur = 0;
     }
 
-    for (const [index, color] of [[grid.start, '#a6efd0'], [grid.goal, '#dba7bf']]) {
+    for (const [index, color] of [[grid.start, rushHour.colors.route], [grid.goal, rushHour.colors.closure]]) {
       context.beginPath();
       context.arc(x(index) + (tileWidth - .75) / 2, y(index) + (tileHeight - .75) / 2, Math.max(3.2, tileHeight * .62), 0, Math.PI * 2);
       context.fillStyle = color;
@@ -140,7 +147,7 @@
     demoBar.style.setProperty('--route-progress', (progress * 100).toFixed(1) + '%');
     const visited = countFormat.format(session.visited.size);
     const result = session.path
-      ? ' · ' + countFormat.format(session.path.length) + ' waypoints · Cost ' + costFormat.format(session.cost)
+      ? ' · ' + rushHour.summary(session.cost, rushHour.distance(session.path, node => ({ r: node / grid.size | 0, c: node % grid.size })))
       : '';
     byId('demo-count').textContent = visited + ' visited' + result;
   }
@@ -174,6 +181,18 @@
     }
     setState(session.path ? 'preview' : 'empty');
     render();
+  }
+
+  function updateTraffic() {
+    if (grid.setTrafficPhase(traffic.value) && city) {
+      city.setGrid(grid);
+      applyLighting();
+    }
+    const phase = grid.trafficPhase;
+    byId('demo-traffic-description').textContent = rushHour.phases[phase].description;
+    byId('open-grid').href = 'metromind-2d.html?rush-hour=' + phase;
+    byId('open-city').href = 'metromind-3d.html?rush-hour=' + phase;
+    showPreview();
   }
 
   function tick(now) {
@@ -331,6 +350,7 @@
   }
 
   play.addEventListener('click', toggleSearch);
+  traffic.addEventListener('change', updateTraffic);
   algorithm.addEventListener('change', () => {
     showPreview();
     if (!motionPreference.matches) start(true);
@@ -361,7 +381,7 @@
   });
 
   initCity();
-  showPreview();
+  updateTraffic();
   if (gridContext) {
     gridCanvas.hidden = false;
     byId('grid-snapshot').hidden = true;

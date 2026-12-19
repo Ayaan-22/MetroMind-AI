@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="dashboard/dashboard.css">
   <script defer src="3d/vendor/three.min.js"></script>
   <script defer src="3d/vendor/OrbitControls.js"></script>
+  <script defer src="3d/js/rush-hour.js"></script>
   <script defer src="3d/js/engine.js"></script>
   <script defer src="3d/js/city.js"></script>
   <script defer src="3d/js/select.js"></script>
@@ -56,13 +57,13 @@
   <main class="container">
     <section class="atlas" id="editions" aria-labelledby="hero-title">
       <header class="intro">
-        <h1 id="hero-title">Pathfinding <em>in motion.</em></h1>
-        <p>Watch the same search play out on a 2D grid and in a 3D city. Then open either simulator to build your own map.</p>
+        <h1 id="hero-title">Downtown <em>rush hour.</em></h1>
+        <p>Follow the same trip on a 2D grid and through a 3D city. Set traffic to peak to see when the fastest route leaves Central Avenue.</p>
       </header>
 
       <article class="city-edition" aria-labelledby="city-title">
         <div class="preview city-preview" id="city-preview">
-          <img class="preview-photo" id="city-snapshot" src="dashboard/city-studio-poster.webp" alt="City Studio showing a route through Downtown at dusk">
+          <img class="preview-photo" id="city-snapshot" src="dashboard/city-studio-poster.webp" alt="Example City Studio view at dusk">
           <canvas id="city-canvas" aria-label="Interactive 3D view of the shared Downtown route" hidden></canvas>
 
           <header class="city-heading">
@@ -80,15 +81,15 @@
             </div>
             <div class="scene-actions" role="group" aria-label="City view controls">
               <button type="button" class="button scene-button icon-button" id="city-north" title="Face north" aria-label="Face north"><svg aria-hidden="true"><use href="#i-north"/></svg></button>
-              <button type="button" class="button scene-button icon-button" id="city-light" title="Dusk lighting · Change to night" aria-label="Dusk lighting. Change to night."><svg aria-hidden="true"><use href="#i-dusk"/></svg></button>
+              <button type="button" class="button scene-button icon-button" id="city-light" title="Day lighting · Change to dusk" aria-label="Day lighting. Change to dusk."><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
               <button type="button" class="button scene-button icon-button" id="city-motion" title="Pause scene motion" aria-label="Pause scene motion" aria-pressed="false"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
             </div>
           </div>
-          <p class="snapshot-label" id="city-snapshot-label" hidden>City Studio screenshot</p>
+          <p class="snapshot-label" id="city-snapshot-label" hidden>City Studio example · current route shown in Grid Lab</p>
         </div>
         <div class="city-footer">
           <p>Build streets, change elevation, and follow routes through traffic.</p>
-          <a class="button edition-launch" href="metromind-3d.html">Open City Studio</a>
+          <a class="button edition-launch" id="open-city" href="metromind-3d.html?rush-hour=clear">Open City Studio</a>
         </div>
       </article>
 
@@ -98,7 +99,7 @@
             <svg aria-hidden="true"><use href="#i-grid"/></svg>
             <h2 id="grid-title">2D Grid Lab</h2>
           </div>
-          <a class="grid-launch" href="metromind-2d.html">Open Grid Lab</a>
+          <a class="grid-launch" id="open-grid" href="metromind-2d.html?rush-hour=clear">Open Grid Lab</a>
         </header>
         <div class="preview grid-preview" id="grid-preview">
           <img class="preview-photo" id="grid-snapshot" src="dashboard/grid-lab-poster.webp" alt="Grid Lab showing A* exploring a corridor maze">
@@ -115,6 +116,7 @@
           <li class="legend-route">Route</li>
           <li class="legend-visited">Visited</li>
           <li class="legend-frontier">Frontier</li>
+          <li class="legend-delay">Signal queue</li>
         </ul>
         <div class="demo-actions">
           <div class="algorithm-select">
@@ -122,6 +124,15 @@
             <svg aria-hidden="true"><use href="#i-chevron"/></svg>
           </div>
           <button type="button" id="demo-play" class="button button-play"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Replay search</span></button>
+        </div>
+        <div class="rush-hour-controls">
+          <label for="demo-traffic">Downtown traffic</label>
+          <select id="demo-traffic">
+            <option value="clear">15:45 · Clear</option>
+            <option value="building">16:30 · Building</option>
+            <option value="peak">17:15 · Peak</option>
+          </select>
+          <div class="rush-hour-readout"><span id="demo-traffic-description"></span></div>
         </div>
         <p id="demo-note" class="demo-note" hidden></p>
       </section>

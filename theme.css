@@ -24,6 +24,31 @@
   --mm-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
+.rush-hour-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--mm-text);
+  font: 0.82rem/1.45 var(--mm-sans);
+}
+
+.rush-hour-controls[hidden] { display: none; }
+.rush-hour-controls label { font-weight: 600; }
+.rush-hour-controls select {
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--mm-control-line);
+  border-radius: 5px;
+  background: var(--mm-raised);
+  color: inherit;
+  font: inherit;
+}
+.rush-hour-controls select:focus-visible { outline: 2px solid var(--mm-mint); outline-offset: 2px; }
+.rush-hour-readout { display: grid; gap: 2px; color: var(--mm-muted); }
+.rush-hour-readout output { color: var(--mm-mint); font: 0.75rem/1.4 var(--mm-mono); }
+.rush-hour-readout output:empty { display: none; }
+
 .mm-mark {
   position: relative;
   display: block;

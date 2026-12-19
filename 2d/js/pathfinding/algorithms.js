@@ -1,5 +1,5 @@
 import { 
-  EMPTY, WALL, START, GOAL, OPEN, CLOSED, PATH, TERRAIN_COST 
+  EMPTY, WALL, START, GOAL, OPEN, CLOSED, PATH, terrainCostAt
 } from '../config.js';
 import { heuristic as heuristicFunc } from './heuristics.js';
 import { DStarLite } from './dstar-lite.js';
@@ -55,8 +55,7 @@ export class MinHeap {
 
 export function getCellTerrainCost(r, c, ROWS, COLS, terrainGrid) {
   if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return 1.0;
-  const t = terrainGrid[r] && terrainGrid[r][c];
-  return TERRAIN_COST[t] || 1.0;
+  return terrainCostAt(terrainGrid, r, c);
 }
 
 export function getNeighbors(r, c, ROWS, COLS, grid, terrainGrid, allowDiagonals) {
@@ -297,6 +296,7 @@ export function searchStep(
   const { algo, gn, gr } = state;
   const paintGrid = gr === grid;
   const offscreen = gr !== grid;
+  const reportedCost = cost => terrainGrid.trafficPhase ? cost : Math.round(cost);
 
   if (algo === 'dstarlite') {
     if (state.done) return;
@@ -306,7 +306,8 @@ export function searchStep(
   }
 
   // ── JPS ──
-  if (algo === "jps") {
+  // Uniform-cost jump pruning would skip alternatives to a congested street.
+  if (algo === "jps" && !terrainGrid.trafficPhase) {
     if (state.done || state.openSet.size === 0) {
       if (!state.done) {
         if (!offscreen) {
@@ -329,7 +330,7 @@ export function searchStep(
     if (cur.r === gn.r && cur.c === gn.c) {
       const path = reconstructPath(state.cameFrom, key);
       state.finalPath = path.slice();
-      state.solutionCost = Math.round(cur.g);
+      state.solutionCost = reportedCost(cur.g);
       if (!offscreen) {
         logEntry("success", `✓ JPS path! ${path.length} steps, cost ${Math.round(cur.g)}`);
         setStatus("done", `Path found — ${path.length} steps · cost ${Math.round(cur.g)}`);
@@ -390,7 +391,7 @@ export function searchStep(
     if (cur.r === gn.r && cur.c === gn.c) {
       const path = reconstructPath(state.cameFrom, key);
       state.finalPath = path.slice();
-      state.solutionCost = Math.round(cur.g);
+      state.solutionCost = reportedCost(cur.g);
       if (!offscreen) {
         logEntry("success", `✓ Theta* path! ${path.length} steps, cost ${Math.round(cur.g)}`);
         setStatus("done", `Path found — ${path.length} steps · cost ${Math.round(cur.g)}`);
@@ -413,7 +414,7 @@ export function searchStep(
         if (gpNd) gpG = gpNd.g;
       }
       let tg, cameFromKey;
-      if (parentKey && lineOfSight(gpR, gpC, nb.r, nb.c, gr, ROWS, COLS)) {
+      if (!terrainGrid.trafficPhase && parentKey && lineOfSight(gpR, gpC, nb.r, nb.c, gr, ROWS, COLS)) {
         const dist = Math.sqrt((nb.r - gpR) ** 2 + (nb.c - gpC) ** 2);
         tg = gpG + dist;
         cameFromKey = parentKey;
@@ -469,7 +470,7 @@ export function searchStep(
       const path = [...fwdPath, ...bwdPath.slice(1)];
       state.finalPath = path.slice();
       // The meeting node's g covers only one search direction. Report the full route.
-      state.solutionCost = Math.round(path.slice(1).reduce((cost, node, i) => {
+      state.solutionCost = reportedCost(path.slice(1).reduce((cost, node, i) => {
         const previous = path[i];
         return cost + Math.hypot(node.r - previous.r, node.c - previous.c)
           * getCellTerrainCost(node.r, node.c, ROWS, COLS, terrainGrid);
@@ -486,7 +487,10 @@ export function searchStep(
     for (const nb of getNeighbors(cur.r, cur.c, ROWS, COLS, gr, terrainGrid, allowDiagonals)) {
       const nbKey = `${nb.r},${nb.c}`;
       if (activeClosed.has(nbKey)) continue;
-      const tg = cur.g + nb.cost;
+      const edgeCost = terrainGrid.trafficPhase && !fwd
+        ? Math.hypot(nb.r - cur.r, nb.c - cur.c) * terrainCostAt(terrainGrid, cur.r, cur.c)
+        : nb.cost;
+      const tg = cur.g + edgeCost;
       const h = heuristicFunc(nb, nodeTarget) * heuristicWeight;
       const nodeStore = fwd ? state.nodeMap : state.bNodeMap;
       const ex = nodeStore[nbKey];
@@ -522,7 +526,7 @@ export function searchStep(
   if (cur.r === gn.r && cur.c === gn.c) {
     const path = reconstructPath(state.cameFrom, key);
     state.finalPath = path.slice();
-    state.solutionCost = Math.round(cur.g);
+    state.solutionCost = reportedCost(cur.g);
     state.done = true;
     if (!offscreen) {
       logEntry("success", `✓ Path found! ${path.length} steps, cost ${state.solutionCost}`);

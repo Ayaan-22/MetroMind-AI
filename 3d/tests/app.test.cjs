@@ -138,6 +138,24 @@ test('presets replace city data, valid exports reopen and invalid imports leave 
   assert.equal(h.app.grid.size, 12); assert.equal(h.app.grid.seed, 77);
 });
 
+test('the Downtown traffic control recalculates the displayed route and journey estimate', () => {
+  const h = createApp();
+  h.app.generate('rush-hour');
+  assert.equal(h.element('rush-hour-controls').hidden, false);
+  assert.equal(h.element('rush-hour-result').textContent, '1.73 km · ETA 2 min 18 s');
+  const grid = h.app.grid;
+  const clearRoute = h.app.search.path;
+  h.change('rush-hour-phase', 'peak');
+  assert.equal(h.app.grid, grid);
+  assert.equal(grid.trafficPhase, 'peak');
+  assert.notDeepEqual(h.app.search.path, clearRoute);
+  assert.equal(h.element('rush-hour-result').textContent, '2.33 km · ETA 4 min 07 s');
+  h.change('rush-hour-phase', 'clear');
+  assert.deepEqual(h.app.search.path, clearRoute);
+  h.app.generate('downtown');
+  assert.equal(h.element('rush-hour-controls').hidden, true);
+});
+
 test('JSON and CSV downloads carry the actual editable city and completed experiment', async () => {
   const h = createApp(); h.app.generate('empty'); h.click('finish-btn');
   h.click('export-btn'); h.action('export-json'); const map = JSON.parse(await h.downloads.at(-1).text());

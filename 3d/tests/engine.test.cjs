@@ -1,9 +1,29 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { Grid, SearchSession, QLearner, random, limits } = require('../js/engine.js');
+const { Grid, SearchSession, QLearner, random, limits, rushHour } = require('../js/engine.js');
 
 const solve = (grid, algorithm, options = {}) => new SearchSession(grid, algorithm, options).finish();
 const close = (a, b) => assert.ok(a === b || Math.abs(a - b) < 1e-6, `${a} differs from ${b}`);
+
+test('rush-hour delays change the cheapest route without changing the streets', () => {
+  const grid = new Grid(rushHour.size).generate(rushHour.preset);
+  const streets = grid.types.slice();
+  const clear = solve(grid, 'dijkstra');
+  assert.ok(clear.path.every(node => Math.floor(node / grid.size) === rushHour.avenue));
+  assert.equal(grid.setTrafficPhase('peak'), true);
+  assert.deepEqual(grid.types, streets);
+  const peak = solve(grid, 'dijkstra');
+  assert.ok(peak.path.length > clear.path.length);
+  assert.ok(peak.cost < grid.pathCost(clear.path));
+  assert.ok(peak.path.some(node => Math.floor(node / grid.size) !== rushHour.avenue));
+  for (const algorithm of ['astar', 'bidir', 'dstar', 'jps', 'theta']) close(solve(grid, algorithm).cost, peak.cost);
+  const reopened = Grid.fromJSON(grid.serialize());
+  assert.equal(reopened.trafficPhase, 'peak');
+  assert.deepEqual(solve(reopened, 'dijkstra').path, peak.path);
+  assert.throws(() => Grid.fromJSON({ ...grid.serialize(), trafficPhase: 'invalid' }), /Invalid Downtown/);
+  grid.setTrafficPhase('clear');
+  assert.deepEqual(solve(grid, 'dijkstra').path, clear.path);
+});
 
 test('terrain-aware searches match Dijkstra on directed elevation and highway costs', () => {
   for (let seed = 1; seed <= 30; seed++) {

@@ -35,6 +35,31 @@
   --mm-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
+.rush-hour-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--mm-text);
+  font: 0.82rem/1.45 var(--mm-sans);
+}
+
+.rush-hour-controls[hidden] { display: none; }
+.rush-hour-controls label { font-weight: 600; }
+.rush-hour-controls select {
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--mm-control-line);
+  border-radius: 5px;
+  background: var(--mm-raised);
+  color: inherit;
+  font: inherit;
+}
+.rush-hour-controls select:focus-visible { outline: 2px solid var(--mm-mint); outline-offset: 2px; }
+.rush-hour-readout { display: grid; gap: 2px; color: var(--mm-muted); }
+.rush-hour-readout output { color: var(--mm-mint); font: 0.75rem/1.4 var(--mm-mono); }
+.rush-hour-readout output:empty { display: none; }
+
 .mm-mark {
   position: relative;
   display: block;
@@ -738,18 +763,19 @@ output { font-size: var(--type-label); font-weight: 500; }
 .map-first .viewport {
   --tool-top: 146px;
   --tool-bottom: 126px;
+  --placed-tool-top: max(var(--tool-top), var(--rush-hour-tools-top, 0px));
 }
 
 .map-first .map-tools,
 .map-first .map-tools.expanded {
-  top: var(--tool-top);
+  top: var(--placed-tool-top);
   left: var(--map-edge);
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
   gap: 3px;
   width: 46px;
-  max-height: calc(100% - var(--tool-top) - var(--tool-bottom));
+  max-height: calc(100% - var(--placed-tool-top) - var(--tool-bottom));
   padding: 6px;
   overflow: visible;
   z-index: 13;
@@ -785,10 +811,10 @@ output { font-size: var(--type-label); font-weight: 500; }
 
 .terrain-palette {
   position: absolute;
-  top: var(--tool-top,146px);
+  top: var(--placed-tool-top,146px);
   left: calc(var(--map-edge,20px) + 56px);
   width: min(268px, calc(100% - var(--map-edge,20px) * 2 - 56px));
-  max-height: calc(100% - var(--tool-top,146px) - var(--tool-bottom,126px));
+  max-height: calc(100% - var(--placed-tool-top,146px) - var(--tool-bottom,126px));
   z-index: 14;
   overflow: auto;
   overscroll-behavior: contain;
@@ -858,7 +884,7 @@ output { font-size: var(--type-label); font-weight: 500; }
 @media (max-height: 640px) {
   .map-first .viewport { --tool-top: 140px; --tool-bottom: 110px; }
   .map-first .map-tools, .map-first .map-tools.expanded { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
-  .terrain-palette { max-height: calc(100% - var(--tool-top) - var(--tool-bottom)); }
+  .terrain-palette { max-height: calc(100% - var(--placed-tool-top) - var(--tool-bottom)); }
 }
 </style>
   <style>
@@ -1115,6 +1141,7 @@ output { font-size: var(--type-label); font-weight: 500; }
 .command-switches { display: flex; align-items: center; gap: 16px; padding-top: 10px; margin-top: 8px; border-top: 1px solid #86b4982b; }
 .command-switches label { display: flex; align-items: center; gap: 6px; color: #bad3c4; font-size: 12px; cursor: pointer; }
 .command-switches input { width: 14px; height: 14px; margin: 0; accent-color: var(--mint); }
+.map-environment .rush-hour-controls { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--mm-line); }
 #algorithm-slot .command-search { margin: 0 0 14px; }
 #algorithm-slot .command-search > label { display: none; }
 #algorithm-slot .select-wrap, #algorithm-slot .metro-select { width: 100%; margin: 0; }
@@ -1470,7 +1497,7 @@ button, input, select, textarea { font-family: var(--sans); }
   .map-first .map-tools, .map-first .map-tools.expanded { display: flex; flex-direction: column; width: 54px; padding: 4px; gap: 2px; overflow-y: auto; overflow-x: hidden; }
   .map-first .map-tools .map-tool, .map-first .map-tools.expanded .map-tool { width: 44px; height: 44px; min-height: 44px; }
   .map-first .map-tools .map-tool:after { display: none; }
-  .map-first .terrain-palette { left: calc(var(--map-edge) + 62px); max-height: calc(100% - var(--tool-top) - var(--tool-bottom)); width: min(300px, calc(100% - var(--map-edge) * 2 - 62px)); }
+  .map-first .terrain-palette { left: calc(var(--map-edge) + 62px); max-height: calc(100% - var(--placed-tool-top) - var(--tool-bottom)); width: min(300px, calc(100% - var(--map-edge) * 2 - 62px)); }
   .map-first .terrain-heading .icon-button { width: 44px; height: 44px; flex: none; }
   .map-first .terrain-palette .terrain-tool { min-height: 60px; }
   .map-first .terrain-tool-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1658,6 +1685,17 @@ button, input, select, textarea { font-family: var(--sans); }
 }
 
 @media (max-width: 570px) and (max-height: 700px) { .map-first #compass.north-indicator { display: none; } }
+
+@media (max-width: 570px), (max-width: 1024px) and (max-height: 500px) {
+  .map-first:not(.controls-open, .insights-open, .immersive) #viewport > .map-environment:not([hidden]):has(.rush-hour-controls:not([hidden])) {
+    display: block;
+    left: var(--mobile-left);
+    width: min(270px, calc(100% - var(--mobile-left) - var(--mobile-right) - 66px));
+  }
+  .map-first #viewport > .map-environment:has(.rush-hour-controls:not([hidden])) :is(.environment-primary, .command-switches) { display: none; }
+  .map-first #viewport > .map-environment .rush-hour-controls { margin: 0; padding: 0; border: 0; }
+  .map-first #viewport > .map-environment .rush-hour-controls .metro-select-trigger { min-height: 44px; }
+}
 </style>
 </head>
 <body class="map-first">
@@ -1752,6 +1790,7 @@ button, input, select, textarea { font-family: var(--sans); }
         <section class="control-section environment-section"><div class="section-label">BUILD YOUR ENVIRONMENT <span>02</span></div>
           <div id="environment-slot"></div>
           <div class="preset-grid">
+            <button class="preset" data-preset="rush-hour"><span class="preset-art downtown-art"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Downtown rush hour<small>Signal queues</small></span><b>↗</b></button>
             <button class="preset active" data-preset="downtown"><span class="preset-art downtown-art"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Downtown<small>Urban blocks</small></span><b>↗</b></button>
             <button class="preset" data-preset="manhattan"><span class="preset-art manhattan-art"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Manhattan<small>Street network</small></span><b>↗</b></button>
             <button class="preset" data-preset="recursive"><span class="preset-art maze-art"></span><span>Labyrinth<small>Complex routes</small></span><b>↗</b></button>
@@ -1785,6 +1824,15 @@ button, input, select, textarea { font-family: var(--sans); }
           <div class="command-map"><button class="button" id="quick-maps"><svg><use href="#i-layers"/></svg>Maps</button><button class="icon-button" id="quick-regenerate" aria-label="Regenerate map" title="Regenerate with a new seed"><svg><use href="#i-shuffle"/></svg></button></div>
           </div>
           <div class="command-switches"><label title="Allow eight directions without cutting corners"><input type="checkbox" id="quick-diagonal">Diagonal</label><label title="Adapt the route when the city changes"><input type="checkbox" id="quick-replan" checked>Replan</label></div>
+          <div class="rush-hour-controls" id="rush-hour-controls" hidden>
+            <label for="rush-hour-phase">Downtown traffic</label>
+            <select id="rush-hour-phase">
+              <option value="clear">15:45 · Clear</option>
+              <option value="building">16:30 · Building</option>
+              <option value="peak">17:15 · Peak</option>
+            </select>
+            <div class="rush-hour-readout"><span id="rush-hour-description"></span><output id="rush-hour-result" aria-live="polite"></output></div>
+          </div>
         </div>
 
         <div class="builder-workspace" id="builder-workspace" hidden aria-label="Free Build editor">
@@ -2890,10 +2938,84 @@ button, input, select, textarea { font-family: var(--sans); }
 } )();
 </script>
   <script>
+/* The same Downtown street plan and traffic snapshots power both simulators. */
+(() => {
+  'use strict';
+  const preset = 'rush-hour';
+  const size = 30;
+  const blockMeters = 75;
+  const avenueSpeed = 50;
+  const localSpeed = 30;
+  const secondsPerCost = blockMeters * 3.6 / avenueSpeed;
+  const avenue = 14;
+  const streetRows = [5, 10, avenue, 18, 24];
+  const streetColumns = [3, 8, 14, 21, 26];
+  const start = { r: avenue, c: 3 };
+  const goal = { r: avenue, c: 26 };
+  const colors = Object.freeze({
+    asphalt: '#333A40', concrete: '#B8B4AA', brick: '#8B6455', foliage: '#52654A',
+    streetlight: '#F0C27B', route: '#9CE7C6', delay: '#D5B982', closure: '#D97770'
+  });
+  const phases = Object.freeze({
+    clear: { label: '15:45 · Clear', queues: [0, 0], description: 'Central Avenue is moving freely.' },
+    building: { label: '16:30 · Building', queues: [5, 7], description: 'Queues are forming at the two Central Avenue signals.' },
+    peak: { label: '17:15 · Peak', queues: [29, 36], description: 'Signal queues slow Central Avenue. Longer side streets can be faster.' }
+  });
+  const signals = [
+    { c: 14, approach: 5, wait: 6 },
+    { c: 21, approach: 6, wait: 8 }
+  ];
+  const isPhase = value => Object.hasOwn(phases, value);
+  const isStreet = (r, c) => (streetRows.includes(r) && c >= start.c && c <= goal.c)
+    || (streetColumns.includes(c) && r >= streetRows[0] && r <= streetRows.at(-1));
+  const isSignal = (r, c) => r === avenue && signals.some(signal => signal.c === c);
+
+  function queueAt(r, c, phase) {
+    if (r !== avenue || !isPhase(phase)) return 0;
+    for (const [i, signal] of signals.entries()) {
+      const blocksBack = signal.c - c;
+      if (blocksBack < 1 || blocksBack > signal.approach) continue;
+      // Each block holds up to six queued vehicles in the simulation snapshot.
+      return Math.max(0, Math.min(6, phases[phase].queues[i] - (blocksBack - 1) * 6));
+    }
+    return 0;
+  }
+
+  function delayAt(r, c, phase) {
+    const signal = r === avenue && signals.find(item => item.c === c);
+    return (signal ? signal.wait : 0) + queueAt(r, c, phase) * 3.6;
+  }
+
+  function costAt(r, c, phase, terrainMultiplier = 1) {
+    const travelSeconds = blockMeters * 3.6 / (r === avenue ? avenueSpeed : localSpeed);
+    return (travelSeconds * terrainMultiplier + delayAt(r, c, phase)) / secondsPerCost;
+  }
+
+  function summary(cost, blocks) {
+    const seconds = Math.round(cost * secondsPerCost);
+    const distance = Math.round(blocks * blockMeters);
+    const distanceLabel = distance < 1000 ? distance + ' m' : (distance / 1000).toFixed(2) + ' km';
+    return distanceLabel + ' · ETA ' + Math.floor(seconds / 60) + ' min ' + String(seconds % 60).padStart(2, '0') + ' s';
+  }
+
+  const distance = (path, position) => path.slice(1).reduce((sum, node, i) => {
+    const from = position(path[i]), to = position(node);
+    return sum + Math.hypot(to.r - from.r, to.c - from.c);
+  }, 0);
+  const scenario = Object.freeze({
+    preset, size, start, goal, avenue, colors, phases, isPhase, isStreet, isSignal,
+    costAt, delayAt, queueAt, summary, distance
+  });
+  globalThis.MetroRushHour = scenario;
+})();
+</script>
+  <script>
 /* MetroMind 3D — deterministic grid, search and reinforcement-learning engine.
    Kept independent of the DOM and WebGL so experiments can be reproduced. */
 (function (scope) {
   'use strict';
+  if (typeof module !== 'undefined' && module.exports) require('./rush-hour.js');
+  const rushHour = scope.MetroRushHour;
   const limits = Object.freeze({ grid: 100, freeBuild: 200 });
   const terrain = Object.freeze([
     { id: 0, name: 'Street', cost: 1 },
@@ -2947,7 +3069,7 @@ button, input, select, textarea { font-family: var(--sans); }
       this.originX = this.originZ = -size / 2;
       this.freeBuild = false;
       this.start = size + 1; this.goal = this.count - size - 2;
-      this.version = 0; this.seed = 2084; this.preset = 'empty'; this.importNote = '';
+      this.version = 0; this.seed = 2084; this.preset = 'empty'; this.importNote = ''; this.trafficPhase = null;
     }
     valid(i) { return Number.isInteger(i) && i >= 0 && i < this.count; }
     set(i, type, elevation, developed = true) {
@@ -2961,7 +3083,7 @@ button, input, select, textarea { font-family: var(--sans); }
       if (this.types[i] === type && this.elevations[i] === e && this.developed[i] === d) return false;
       this.types[i] = type; this.elevations[i] = e; this.developed[i] = d; this.version++; return true;
     }
-    clear() { this.types.fill(0); this.elevations.fill(0); this.developed.fill(1); this.freeBuild = false; this.preset = 'empty'; this.version++; return this; }
+    clear() { this.types.fill(0); this.elevations.fill(0); this.developed.fill(1); this.freeBuild = false; this.preset = 'empty'; this.trafficPhase = null; this.version++; return this; }
     cellToWorld(i) {
       if (!this.valid(i)) return null;
       return { x: this.originX + i % this.size + 0.5, z: this.originZ + Math.floor(i / this.size) + 0.5 };
@@ -2976,6 +3098,7 @@ button, input, select, textarea { font-family: var(--sans); }
       if (typeof preserve !== 'boolean') throw new Error('Preserve must be true or false.');
       const wasFreeBuild = this.freeBuild;
       this.freeBuild = true;
+      if (this.trafficPhase) { this.trafficPhase = null; this.preset = 'freebuild'; }
       if (!preserve) {
         this.types.fill(1); this.elevations.fill(0); this.developed.fill(0);
         const row = Math.floor(this.size / 2), left = Math.max(1, Math.floor(this.size / 2) - 5), right = Math.min(this.size - 2, Math.floor(this.size / 2) + 5);
@@ -3035,12 +3158,27 @@ button, input, select, textarea { font-family: var(--sans); }
       }
       return result;
     }
+    setTrafficPhase(phase) {
+      if (this.preset !== rushHour.preset || !rushHour.isPhase(phase) || phase === this.trafficPhase) return false;
+      this.trafficPhase = phase; this.version++;
+      return true;
+    }
+    queueVehicles(index) {
+      return this.trafficPhase && this.types[index] !== 1 ? rushHour.queueAt(index / this.size | 0, index % this.size, this.trafficPhase) : 0;
+    }
+    isTrafficSignal(index) {
+      return Boolean(this.trafficPhase && this.types[index] !== 1 && rushHour.isSignal(index / this.size | 0, index % this.size));
+    }
+    cellCost(index) {
+      const base = terrain[this.types[index]].cost;
+      return this.trafficPhase ? rushHour.costAt(index / this.size | 0, index % this.size, this.trafficPhase, base) : base;
+    }
     cost(a, b) {
       if (!this.valid(a) || !this.valid(b) || this.types[a] === 1 || this.types[b] === 1) return Infinity;
       const dr = Math.abs((a / this.size | 0) - (b / this.size | 0)), dc = Math.abs(a % this.size - b % this.size);
       if (dr > 1 || dc > 1 || !dr && !dc) return Infinity;
       if (dr && dc && (this.types[(a / this.size | 0) * this.size + b % this.size] === 1 || this.types[(b / this.size | 0) * this.size + a % this.size] === 1)) return Infinity;
-      return (dr && dc ? Math.SQRT2 : 1) * terrain[this.types[b]].cost * (1 + Math.max(0, this.elevations[b] - this.elevations[a]) * 0.6);
+      return (dr && dc ? Math.SQRT2 : 1) * this.cellCost(b) * (1 + Math.max(0, this.elevations[b] - this.elevations[a]) * 0.6);
     }
     trace(a, b) {
       if (!this.valid(a) || !this.valid(b)) return null;
@@ -3062,6 +3200,10 @@ button, input, select, textarea { font-family: var(--sans); }
     segmentCost(a, b) {
       if (a === b) return 0;
       const cells = this.trace(a, b); if (!cells) return Infinity;
+      if (this.trafficPhase) {
+        // Charge a signal or queue on entry, just as a block-by-block route does.
+        return cells.slice(1).reduce((cost, cell, i) => cost + this.cost(cells[i], cell), 0);
+      }
       // Integrate cost over the actual straight line through cell-centred terrain.
       const ar = a / this.size | 0, ac = a % this.size, br = b / this.size | 0, bc = b % this.size;
       const distance = Math.hypot(br - ar, bc - ac), samples = Math.max(8, Math.ceil(distance * 12));
@@ -3077,7 +3219,15 @@ button, input, select, textarea { font-family: var(--sans); }
     }
     pathCost(path, anyAngle = false) { if (!path || !path.length) return Infinity; let result = 0; for (let i = 1; i < path.length; i++) result += anyAngle ? this.segmentCost(path[i - 1], path[i]) : this.cost(path[i - 1], path[i]); return result; }
     generate(preset = 'downtown', seed = 2084) {
+      if (preset === rushHour.preset && this.size !== rushHour.size) throw new Error('Downtown rush hour uses a 30 × 30 grid.');
       this.clear(); this.preset = preset; this.seed = Number(seed) >>> 0; const rand = random(this.seed), n = this.size, t = this.types, e = this.elevations;
+      if (preset === rushHour.preset) {
+        this.start = rushHour.start.r * n + rushHour.start.c;
+        this.goal = rushHour.goal.r * n + rushHour.goal.c;
+        for (let i = 0; i < this.count; i++) t[i] = rushHour.isStreet(i / n | 0, i % n) ? 0 : 1;
+        this.setTrafficPhase('clear');
+        return this;
+      }
       this.start = n + 1; this.goal = (n - 2) * n + n - 2;
       const at = (r, c, type) => { if (r >= 0 && c >= 0 && r < n && c < n) t[r * n + c] = type; };
       if (preset === 'empty') { this.version++; return this; }
@@ -3136,7 +3286,7 @@ button, input, select, textarea { font-family: var(--sans); }
       }
       this.version++; return this;
     }
-    serialize() { return { format: 'metromind-3d', version: 3, size: this.size, N: this.size, seed: this.seed, preset: this.preset, start: this.start, goal: this.goal, types: Array.from(this.types), elevations: Array.from(this.elevations), originX: this.originX, originZ: this.originZ, freeBuild: this.freeBuild, developed: Array.from(this.developed) }; }
+    serialize() { return { format: 'metromind-3d', version: 3, size: this.size, N: this.size, seed: this.seed, preset: this.preset, start: this.start, goal: this.goal, types: Array.from(this.types), elevations: Array.from(this.elevations), originX: this.originX, originZ: this.originZ, freeBuild: this.freeBuild, developed: Array.from(this.developed), ...(this.trafficPhase ? { trafficPhase: this.trafficPhase } : {}) }; }
     static fromJSON(input) {
       const data = typeof input === 'string' ? JSON.parse(input) : input;
       if (!data || typeof data !== 'object') throw new Error('The file must contain a city layout.');
@@ -3182,7 +3332,15 @@ button, input, select, textarea { font-family: var(--sans); }
       if (!grid.valid(grid.start) || !grid.valid(grid.goal) || grid.start === grid.goal) throw new Error('Choose distinct start and destination cells inside the grid.');
       if (grid.types[grid.start] === 1 || grid.types[grid.goal] === 1) throw new Error('Start and destination cannot be inside buildings.');
       if (!grid.developed[grid.start] || !grid.developed[grid.goal]) throw new Error('Start and destination must be on developed ground.');
-      grid.seed = Number.isInteger(data.seed) ? data.seed : 2084; grid.preset = typeof data.preset === 'string' ? data.preset.slice(0, 40) : 'imported'; grid.version++; return grid;
+      grid.seed = Number.isInteger(data.seed) ? data.seed : 2084; grid.preset = typeof data.preset === 'string' ? data.preset.slice(0, 40) : 'imported';
+      if (data.trafficPhase !== undefined) {
+        if (grid.freeBuild || sourceRows !== rushHour.size || sourceCols !== rushHour.size || !grid.setTrafficPhase(data.trafficPhase)) {
+          throw new Error('Invalid Downtown rush-hour traffic phase or map dimensions.');
+        }
+      } else if (grid.preset === rushHour.preset) {
+        throw new Error('The Downtown rush-hour map is missing its traffic phase.');
+      }
+      grid.version++; return grid;
     }
   }
   function heuristic(grid, a, b, options, minCost = 0.5) {
@@ -3394,7 +3552,7 @@ button, input, select, textarea { font-family: var(--sans); }
       this.lastRollout = { path, reached: i === this.grid.goal, cost: i === this.grid.goal ? this.grid.pathCost(path) : Infinity }; return this.lastRollout;
     }
   }
-  scope.MetroEngine = { Grid, SearchSession, QLearner, algorithms, terrain, random, limits };
+  scope.MetroEngine = { Grid, SearchSession, QLearner, algorithms, terrain, random, limits, rushHour };
   if (typeof module !== 'undefined' && module.exports) module.exports = scope.MetroEngine;
 })(globalThis);
 </script>
@@ -3452,7 +3610,7 @@ button, input, select, textarea { font-family: var(--sans); }
       for (let row = 0; row < 30; row++) for (let col = 0; col < 6; col++) if (hash(row * 31 + col * 47) > .64) { l.fillStyle = hash(row * 17 + col) > .5 ? '#ffe1a4' : '#c4e1e2'; l.fillRect(col * 21 + 4, row * 17 + 4, 12, 10); }
       const emissiveMap = new THREE.CanvasTexture(lit);emissiveMap.encoding=THREE.sRGBEncoding;
       map.wrapT = THREE.RepeatWrapping; emissiveMap.wrapT = THREE.RepeatWrapping;
-      const facade = [0xbed0ce, 0x839da5, 0xadc2cd, 0xc7b8a7, 0x798f99].map(color => {
+      const facade = [0xb8b4aa, 0x839398, 0xa7a9a1, 0x8b6455, 0x79848b].map(color => {
         const material = new THREE.MeshStandardMaterial({ color, map, emissiveMap, emissive: 0xffdeb3, emissiveIntensity: .35, roughness: .57, metalness: .24 });
         material.color.convertSRGBToLinear();
         material.userData.facade = true;
@@ -3465,7 +3623,10 @@ button, input, select, textarea { font-family: var(--sans); }
       // r128 does not color-manage hex albedos automatically. Linearizing them
       // prevents slate asphalt from becoming ice-white under sRGB output.
       const standard = (color, roughness = .8, metalness = 0) => new THREE.MeshStandardMaterial({ color:new THREE.Color(color).convertSRGBToLinear(), roughness, metalness });
-      return { facade, road: standard(0x384550), roadAlt: standard(0x3c4b55), highway: standard(0x324d54), traffic: standard(0x5a4939), mud: standard(0x706249), pavement: standard(0x738080), roof: standard(0x465961, .65), roofDark: standard(0x34464e), glass: standard(0x1d3e4a, .28, .6), ground: standard(0x203039), edge: standard(0x283a43), rail: standard(0x93a4a8,.45,.5), grass: standard(0x385b4b), trunk: standard(0x5d5140), leaves: standard(0x3e6c54), leaves2: standard(0x587b5a), water: new THREE.MeshStandardMaterial({ color: 0x244e58, roughness: .23, metalness: .4 }), line: new THREE.MeshBasicMaterial({ color: 0xd9dcc8, transparent: true, opacity: .5 }), orange: standard(0xeb9252), light: new THREE.MeshStandardMaterial({ color: 0xffedc6, emissive: 0xffd99f, emissiveIntensity: 1.2 }), vent: standard(0x819497,.6,.35), car: standard(0xffffff,.4,.25), carGlass: standard(0x182e39,.17,.5) };
+      return { facade, road: standard(0x333a40), roadAlt: standard(0x3c4349), highway: standard(0x394348), traffic: standard(0x655645), mud: standard(0x706249), pavement: standard(0xb8b4aa), roof: standard(0x465158, .65), roofDark: standard(0x343b40), glass: standard(0x344b53, .28, .6), ground: standard(0x252e2b), edge: standard(0x2a3436), rail: standard(0x93a4a8,.45,.5), grass: standard(0x52654a), trunk: standard(0x5d5140), leaves: standard(0x53674a), leaves2: standard(0x6e7c58), water: new THREE.MeshStandardMaterial({ color: 0x244e58, roughness: .23, metalness: .4 }), line: new THREE.MeshBasicMaterial({ color: 0xe2dec9, transparent: true, opacity: .62 }), orange: standard(0xeb9252), light: new THREE.MeshStandardMaterial({ color: 0xffedc6, emissive: 0xf0c27b, emissiveIntensity: 1.2 }), vent: standard(0x819497,.6,.35), car: standard(0xffffff,.4,.25), carGlass: standard(0x182e39,.17,.5),
+        queue: new THREE.MeshBasicMaterial({ color: 0xd5b982, toneMapped: false }),
+        signalStop: new THREE.MeshBasicMaterial({ color: 0xd97770, toneMapped: false }),
+        signalGo: new THREE.MeshBasicMaterial({ color: 0x9ce7c6, toneMapped: false }) };
     }
     batch(geometry, material, transforms, colors) {
       if (!transforms.length) return null;
@@ -3570,17 +3731,28 @@ button, input, select, textarea { font-family: var(--sans); }
       const gridLines = new THREE.GridHelper(this.freeBuild?400:160,this.freeBuild?400:80,0x263b43,0x20323a); gridLines.position.set(this.freeBuild?Math.round(centerX)+this.originX%1:centerX,this.freeBuild?-.012:-1.48,this.freeBuild?Math.round(centerZ)+this.originZ%1:centerZ); gridLines.material.transparent = true; gridLines.material.opacity = .2; gridLines.userData.ownedGeometry = true; gridLines.userData.ownedMaterial = true; gridLines.visible=!this.freeBuild||this.gridGuides; this.gridLines=gridLines;this.world.add(gridLines);
       this.pickPlane.constant=this.freeBuild?0:-.1;
       const boxes = Array.from({ length: 5 }, () => []), roads = Array.from({ length: 5 }, () => []), podiums = [], roofs = [], vents = [], ledges = [], glass = [], trunks = [], leaves = [], leaves2 = [], grasses = [], marks = [], poles = [], lamps = [], rails = [], cones = [];
+      const queueMarks = [], signalCases = [], signalLights = [];
+      const rushHour = grid.trafficPhase;
+      if (rushHour) gridLines.material.opacity = .08;
       for (let i = 0; i < n * n; i++) {
         if(!this.isDeveloped(i))continue;
         const x = this.originX+i%n+.5, z = this.originZ+Math.floor(i/n)+.5,type = this.terrain[i], y = this.level(i), seed=Math.round(x*127+z*373),h = hash(seed * 13 + 10);
+        const r = Math.floor(i / n), c = i % n;
         if (type === 1) {
           podiums.push([x, y + .065, z, .99, .13, .99, 0, 0, 0, i]);
-          const park = this.grid.preset!=='freebuild'&&hash(Math.floor(x / 3) * 109 + Math.floor(z / 3) * 47 + 931) > .93;
+          const districtEdge = rushHour && (r < 4 || r > 25 || c < 2 || c > 27);
+          const districtPark = rushHour && r >= 6 && r <= 9 && c >= 9 && c <= 13;
+          const park = districtEdge || districtPark || (this.grid.preset !== 'freebuild' && hash(Math.floor(x / 3) * 109 + Math.floor(z / 3) * 47 + 931) > .93);
           if (park) {
-            grasses.push([x, y + .14, z, .83, .045, .83]);
-            for (let k = 0; k < 2; k++) { const tx = x + (k ? .2 : -.19), tz = z + (hash(seed + k * 9) - .5) * .45, th = .38 + hash(seed + k) * .2; trunks.push([tx, y + .2 + th / 2, tz, .045, th, .045]); leaves.push([tx, y + .3 + th, tz, .25, .32, .25]); leaves2.push([tx - .07, y + .35 + th, tz + .05, .2, .22, .2]); }
+            const grassWidth = districtEdge ? .996 : .83;
+            grasses.push([x, y + .14, z, grassWidth, .045, grassWidth]);
+            const treeCount = districtEdge ? Number(hash(seed) > .81) : 2;
+            for (let k = 0; k < treeCount; k++) { const tx = x + (k ? .2 : -.19), tz = z + (hash(seed + k * 9) - .5) * .45, th = .38 + hash(seed + k) * .2; trunks.push([tx, y + .2 + th / 2, tz, .045, th, .045]); leaves.push([tx, y + .3 + th, tz, .25, .32, .25]); leaves2.push([tx - .07, y + .35 + th, tz + .05, .2, .22, .2]); }
           } else {
-            const center = Math.max(0, 1 - Math.hypot(x + 2, z) / (30 * .55)); const height = .85 + h * 1.7 + Math.pow(center, 1.6) * (1.3 + hash(seed + 69) * 3.1);
+            const center = Math.max(0, 1 - Math.hypot(x + 2, z) / (30 * .55));
+            const height = rushHour
+              ? .36 + h * .65 + center ** 2 * (.55 + hash(seed + 69) * 1.1)
+              : .85 + h * 1.7 + Math.pow(center, 1.6) * (1.3 + hash(seed + 69) * 3.1);
             const width = .82 + hash(seed + 51) * .12, depth = .82 + hash(seed + 21) * .12, facade = Math.floor(hash(seed + 7) * 5);
             this.buildingHeights[i]=height+.19;boxes[facade].push([x, y + .13 + height / 2, z, width, height, depth, 0, 0, 0, i]);
             roofs.push([x, y + .15 + height, z, width + .025, .055, depth + .025, 0, 0, 0, i]);
@@ -3591,11 +3763,41 @@ button, input, select, textarea { font-family: var(--sans); }
             if (height > 3) for (let k = 1; k < Math.floor(height); k++) ledges.push([x, y + .14 + k, z, width + .03, .025, depth + .03]);
           }
         } else {
-          roads[type < 5 ? type : 0].push([x, y + .015, z, 1.002, .03, 1.002, 0, 0, 0, i]);
-          const r = Math.floor(i / n), c = i % n,markRow=Math.floor(z),markCol=Math.floor(x);
+          const markRow=Math.floor(z),markCol=Math.floor(x);
           const horizontal = (c && this.terrain[i - 1] !== 1) && (c < n - 1 && this.terrain[i + 1] !== 1);
           const vertical = (r && this.terrain[i - n] !== 1) && (r < n - 1 && this.terrain[i + n] !== 1);
-          if (type !== 4 && (horizontal || vertical)) {
+          const streetWidth = rushHour && type !== 4 && r !== global.MetroRushHour?.avenue ? .78 : 1.002;
+          const asphaltWidth = vertical && !horizontal ? streetWidth : 1.002;
+          const asphaltDepth = horizontal && !vertical ? streetWidth : 1.002;
+          roads[type < 5 ? type : 0].push([x, y + .015, z, asphaltWidth, .03, asphaltDepth, 0, 0, 0, i]);
+          if (asphaltDepth < 1 || asphaltWidth < 1) {
+            for (const side of [-1, 1]) {
+              const offset = side * (1 + streetWidth) / 4;
+              const curb = (1 - streetWidth) / 2;
+              podiums.push(horizontal
+                ? [x, y + .032, z + offset, 1.002, .064, curb, 0, 0, 0, i]
+                : [x + offset, y + .032, z, curb, .064, 1.002, 0, 0, 0, i]);
+            }
+          }
+          if (rushHour && type !== 4) {
+            if (horizontal && !vertical) marks.push([x, y + .038, z, .5, .008, .022]);
+            if (vertical && !horizontal) marks.push([x, y + .039, z, .022, .008, .5]);
+            if (horizontal && vertical) {
+              for (const side of [-1, 1]) for (let k = -2; k <= 2; k++) {
+                marks.push([x + k * .14, y + .039, z + side * .41, .068, .008, .12]);
+                marks.push([x + side * .41, y + .039, z + k * .14, .12, .008, .068]);
+              }
+            }
+            const queued = grid.queueVehicles(i);
+            if (queued) queueMarks.push([x, y + .04, z + .38, .28 + queued * .08, .012, .065]);
+            if (grid.isTrafficSignal(i)) {
+              for (const side of [-1, 1]) {
+                poles.push([x + side * .44, y + .37, z + side * .44, .022, .74, .022]);
+                signalCases.push([x + side * .44, y + .74, z + side * .44, .076, .17, .086]);
+                signalLights.push([x + side * .44, y + .74, z + side * .44, .083, .052, .094]);
+              }
+            }
+          } else if (type !== 4 && (horizontal || vertical)) {
             if (horizontal && (!vertical || markRow % 5 === 0)) marks.push([x, y + .038, z, .35, .008, .018]);
             if (vertical && (!horizontal || markCol % 5 === 0)) marks.push([x, y + .039, z, .018, .008, .35]);
             if (horizontal && vertical && markRow % 5 === 0 && markCol % 5 === 0) for (let k = 0; k < 5; k++) { marks.push([x - .32 + k * .16, y + .04, z + .36, .085, .01, .17]); marks.push([x + .36, y + .04, z - .32 + k * .16, .17, .01, .085]); }
@@ -3608,12 +3810,16 @@ button, input, select, textarea { font-family: var(--sans); }
       boxes.forEach((v, i) => { const mesh = this.batch(this.box, m.facade[i], v); if (mesh) this.world.add(mesh); });
       roads.forEach((v, i) => { const mesh = this.batch(this.box, [m.road, m.road, m.highway, m.traffic, m.mud][i], v); if (mesh) this.world.add(mesh); });
       [[podiums,m.pavement],[roofs,m.roof],[vents,m.vent],[ledges,m.roofDark],[glass,m.glass],[grasses,m.grass],[trunks,m.trunk],[leaves,m.leaves],[leaves2,m.leaves2],[marks,m.line],[poles,m.roofDark],[lamps,m.light],[rails,m.rail],[cones,m.orange]].forEach(([v,mat]) => { const geo = v === leaves || v === leaves2 ? this.crownGeo : this.box, mesh = this.batch(geo,mat,v); if (mesh) this.world.add(mesh); });
+      for (const [transforms, material] of [[queueMarks, m.queue], [signalCases, m.roofDark], [signalLights, rushHour === 'clear' ? m.signalGo : m.signalStop]]) {
+        const mesh = this.batch(this.box, material, transforms);
+        if (mesh) this.world.add(mesh);
+      }
       // A slim architectural plinth keeps the model readable from every camera angle.
       if(!this.freeBuild){const trim = new THREE.Mesh(new THREE.BoxGeometry(n + 1.8, .028, .028), new THREE.MeshBasicMaterial({ color:0x78b7aa, transparent:true, opacity:.65 })); trim.position.set(centerX,-.39,centerZ+half+.87); trim.userData.ownedGeometry=true; trim.userData.ownedMaterial=true; this.world.add(trim);}
       const markerKey=[this.size,grid.start,grid.goal].join(':');
       if(this.markerKey!==markerKey){this.makeMarkers();this.markerKey=markerKey;}
       else this.markers.children.forEach(marker=>marker.position.copy(this.point(marker.userData.cellIndex,.1)));
-      if(previousGrid!==grid)this.carStates=[];
+      if(previousGrid!==grid){this.carStates=[];this.displayedTrafficPhase=null;}
       else if(previousSize!==n||previousOriginX!==this.originX||previousOriginZ!==this.originZ)this.remapTrafficStates(previousSize,previousOriginX,previousOriginZ);
       this.makeTraffic(); this.setTraffic(this.trafficVisible); this.makeOverlay(); this.setLayer(this.layer, this.layerData); this.setMode(this.mode); this.lastRebuild=performance.now();
       this.makeLandscape();this.makeParticles();
@@ -3683,7 +3889,7 @@ button, input, select, textarea { font-family: var(--sans); }
       // Instanced cylinders give real thickness on WebGL implementations where
       // LineBasicMaterial.linewidth is limited to one pixel. Both route passes
       // are transparent so all city/landscape geometry is drawn before them.
-      const segments=points.length-1,casing=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x135e49,.62),segments),core=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x94f5c7),segments);
+      const segments=points.length-1,casing=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x135e49,.62),segments),core=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x9ce7c6),segments);
       [casing,core].forEach((mesh,k)=>{mesh.renderOrder=1000+k;mesh.frustumCulled=false;mesh.userData.ownedGeometry=mesh.userData.ownedMaterial=true;});
       const transform=new THREE.Object3D(),up=new THREE.Vector3(0,1,0);
       for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],delta=b.clone().sub(a),length=delta.length();transform.position.copy(a).add(b).multiplyScalar(.5);transform.quaternion.setFromUnitVectors(up,delta.normalize());for(const [mesh,radius]of[[casing,.115],[core,.067]]){transform.scale.set(radius,length,radius);transform.updateMatrix();mesh.setMatrixAt(i-1,transform.matrix);}}
@@ -3797,7 +4003,8 @@ button, input, select, textarea { font-family: var(--sans); }
     advanceTrafficState(state,seconds,maxDistance=Infinity) {
       let remaining=seconds,budget=maxDistance,transitions=0;
       while(remaining>1e-10&&budget>1e-10&&transitions<32){
-        const speed=({0:.8,2:1.7,3:.32})[this.terrain[state.cell]]||.8,room=Math.max(0,state.length-state.s),distance=Math.min(room,remaining*speed,budget);
+        const speed=this.grid.trafficPhase ? .95 / this.grid.cellCost(state.cell) : (({0:.8,2:1.7,3:.32})[this.terrain[state.cell]]||.8);
+        const room=Math.max(0,state.length-state.s),distance=Math.min(room,remaining*speed,budget);
         state.s+=distance;remaining-=distance/speed;budget-=distance;
         if(state.s<state.length-1e-10)break;
         const prev=state.cell,cell=state.next,turns=state.turns+1,next=this.chooseTrafficNext(prev,cell,state.seed,turns),following=this.makeTrafficState(prev,cell,next,state.seed,0,turns);
@@ -3810,6 +4017,23 @@ button, input, select, textarea { font-family: var(--sans); }
       for(const mesh of [this.carBodies,this.carCabins,this.carLights])if(mesh?.parent){mesh.parent.remove(mesh);mesh.dispose();}
       this.carBodies=this.carCabins=this.carLights=null;
       const roads=this.buildTrafficCircuits(),routes=this.trafficCircuits,capacities=new Map(routes.map(route=>[route,0])),capacity=routes.reduce((sum,route)=>sum+route.capacity,0),count=roads?Math.min(72,Math.max(1,Math.floor(roads/8)),capacity):0;
+      if (this.grid.trafficPhase && this.grid.trafficPhase !== this.displayedTrafficPhase) {
+        // Place traffic at the same approaches that supply the routing delays.
+        // A visible car represents several vehicles in the scaled city view.
+        for (let cell = 0; cell < this.grid.count && states.length < count / 2; cell++) {
+          if (this.grid.queueVehicles(cell) < 2) continue;
+          const key = (cell - 1) + ':' + cell;
+          const next = this.trafficCircuitByEdge.get(key)?.next;
+          if (next === undefined) continue;
+          const state = this.makeTrafficState(cell - 1, cell, next, seed * 131 + cell, .18);
+          const route = state && this.trafficRoutePosition(state)?.circuit;
+          if (!route || capacities.get(route) >= route.capacity || states.some(other => this.trafficCollision(state.pose, other.pose))) continue;
+          states.push(state);
+          used.add(key);
+          capacities.set(route, capacities.get(route) + 1);
+        }
+      }
+      this.displayedTrafficPhase = this.grid.trafficPhase;
       for(const old of previous){
         if(states.length>=count)break;if(!Number.isFinite(old.s)||!Number.isFinite(old.seed)||!Number.isFinite(old.turns))continue;
         const restored=this.makeTrafficState(old.prev,old.cell,old.next,old.seed,old.s,old.turns),route=restored&&this.trafficRoutePosition(restored),key=old.prev+':'+old.cell;
@@ -4376,7 +4600,7 @@ button, input, select, textarea { font-family: var(--sans); }
   const $ = id => document.getElementById(id), E = globalThis.MetroEngine;
   const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const names = {freebuild:'Free Build Canvas',downtown:'Downtown',manhattan:'Manhattan Quarter',recursive:'The Labyrinth',maze:'The Labyrinth',terrain:'Highland District',perlin:'Highland District',empty:'A Blank Canvas',corridor:'The Long Way',spiral:'Spiral District',rooms:'Connected Quarters',cross:'The Crossroads',random:'Uncharted City',snake:'Serpentine District',grid:'The Grid'};
+  const names = {freebuild:'Free Build Canvas',downtown:'Downtown','rush-hour':'Downtown rush hour',manhattan:'Manhattan Quarter',recursive:'The Labyrinth',maze:'The Labyrinth',terrain:'Highland District',perlin:'Highland District',empty:'A Blank Canvas',corridor:'The Long Way',spiral:'Spiral District',rooms:'Connected Quarters',cross:'The Crossroads',random:'Uncharted City',snake:'Serpentine District',grid:'The Grid'};
   const descriptions = {
     astar:['HEURISTIC SEARCH','Optimal*','Balances the journey so far with the distance ahead. A smart starting point for city routing.','f(n) = g(n) + w · h(n)'],
     dijkstra:['UNIFORM COST','Optimal','Follows the lowest travel cost. Finds the cheapest route across every kind of terrain.','f(n) = g(n)'],
@@ -4395,6 +4619,8 @@ button, input, select, textarea { font-family: var(--sans); }
   let policyResult = null, comparisonToken = 0, reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let editing=false,brushSize=1,buildUndo=[],buildRedo=[],strokeBefore=null,strokeChanged=false,strokeLast=null,strokeLimitReported=false;
   const panelPins={'control-panel':false,'analytics-panel':false},panelFocus={'control-panel':null,'analytics-panel':null};
+  const rushHour = E.rushHour;
+  const requestedPhase = globalThis.location ? new URLSearchParams(globalThis.location.search).get(rushHour.preset) : null;
   let mobilePanel='control-panel';
   let compassAngle=null,compassLabel='';
   let sidebarCollapsed=false;
@@ -4482,7 +4708,7 @@ button, input, select, textarea { font-family: var(--sans); }
   function cancelBuildQueue(){clearTimeout(editTimer);editTimer=null;pendingEdits.clear();strokeBefore=null;strokeLast=null;strokeChanged=false;strokeLimitReported=false;}
   function startFreeBuild(){
     if(editing){stopFreeBuild();return;}
-    flushEdits();setTerrainPalette(false);editing=true;grid.enableFreeBuild(true);buildUndo=[];buildRedo=[];
+    flushEdits();setTerrainPalette(false);editing=true;grid.enableFreeBuild(true);preset=grid.preset;buildUndo=[];buildRedo=[];
     city?.setEditor(true,{brushSize,showGrid:$('grid-guides').checked});city?.setGrid(grid);selectTool('road');
     resetSearch('',true);refreshLayer();syncGridInfo();updateBuilder();closeDrawers();
     setText('build-help',`You are editing this city. Draw beyond the edge, or choose New canvas to start fresh. Limit: ${E.limits.freeBuild} × ${E.limits.freeBuild} blocks.`);
@@ -4534,9 +4760,84 @@ button, input, select, textarea { font-family: var(--sans); }
     const element=$('cell-tooltip'),rect=$('viewport').getBoundingClientRect();element.hidden=false;element.innerHTML='UNBUILT GROUND<small>Draw a street or place a building.</small>';element.style.left=Math.max(12,Math.min(rect.width-210,event.clientX-rect.left+17))+'px';element.style.top=Math.max(50,Math.min(rect.height-70,event.clientY-rect.top+15))+'px';
   }
   function hover(index,event){if(index<0){$('cell-tooltip').hidden=true;setText('hover-coordinates',`${grid.size} × ${grid.size} CITY GRID`);return;}const r=(index/grid.size|0)+1,c=index%grid.size+1;setText('hover-coordinates',`BLOCK ${String(r).padStart(2,'0')} · AVE ${String(c).padStart(2,'0')}`);if(tool==='view'||!event){$('cell-tooltip').hidden=true;return;}const el=$('cell-tooltip'),rect=$('viewport').getBoundingClientRect();el.hidden=false;el.innerHTML=`${E.terrain[grid.types[index]].name.toUpperCase()} · ${r}, ${c}<small>${grid.types[index]===1?'Impassable':E.terrain[grid.types[index]].cost+'× travel cost'}${grid.elevations[index]?' · elevation '+grid.elevations[index].toFixed(1):''}</small>`;el.style.left=Math.max(52,Math.min(rect.width-150,event.clientX-rect.left+16))+'px';el.style.top=Math.max(45,Math.min(rect.height-70,event.clientY-rect.top-30))+'px';}
-  function syncGridInfo(){const n=grid.size,buildings=grid.types.reduce((a,t,i)=>a+(t===1&&(!grid.freeBuild||grid.developed[i])),0),walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0);setText('city-name',names[preset]||'Imported District');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);setText('city-seed','SEED '+grid.seed);setText('minimap-size',`${n} × ${n}`);setText('walkable-label',walkable);setText('building-label',buildings+' buildings');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);const sizeSelect=$('grid-size');if(sizeSelect.options&&!Array.from(sizeSelect.options).some(option=>option.value===String(n))){const option=document.createElement('option');option.value=String(n);option.textContent=n+' × '+n+' (custom)';sizeSelect.append(option);}sizeSelect.value=String(n);$('seed').value=grid.seed;document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('active',b.dataset.preset===preset));setText('origin-label',coordinates(grid.start));setText('goal-label',coordinates(grid.goal));setText('hover-coordinates',`${n} × ${n} CITY GRID`);globalThis.MetroSelect?.sync();updateBuilder();}
+  function syncGridInfo(){syncRushHourControls();const n=grid.size,buildings=grid.types.reduce((a,t,i)=>a+(t===1&&(!grid.freeBuild||grid.developed[i])),0),walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0);setText('city-name',names[preset]||'Imported District');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);setText('city-seed','SEED '+grid.seed);setText('minimap-size',`${n} × ${n}`);setText('walkable-label',walkable);setText('building-label',buildings+' buildings');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);const sizeSelect=$('grid-size');if(sizeSelect.options&&!Array.from(sizeSelect.options).some(option=>option.value===String(n))){const option=document.createElement('option');option.value=String(n);option.textContent=n+' × '+n+' (custom)';sizeSelect.append(option);}sizeSelect.value=String(n);$('seed').value=grid.seed;document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('active',b.dataset.preset===preset));setText('origin-label',coordinates(grid.start));setText('goal-label',coordinates(grid.goal));setText('hover-coordinates',`${n} × ${n} CITY GRID`);globalThis.MetroSelect?.sync();updateBuilder();}
   function coordinates(index){if(grid.freeBuild){const point=grid.cellToWorld(index);return 'X '+point.x.toFixed(1)+' · Z '+point.z.toFixed(1);}return `BLOCK ${String((index/grid.size|0)+1).padStart(2,'0')} · AVE ${String(index%grid.size+1).padStart(2,'0')}`;}
-  function generate(value=preset,newSeed=false){if(value==='freebuild'||(editing&&value==='empty')){newFreeCanvas();return;}finishBuildStroke();playing=training=false;preset=value;comparisons=[];comparisonToken++;const size=Math.min(E.limits.grid,Number($('grid-size').value)||grid.size),seed=newSeed?Math.floor(Math.random()*999999)+1:Math.max(1,Math.min(999999,Number($('seed').value)||2084));grid=new E.Grid(size).generate(preset,seed);if(editing)grid.enableFreeBuild(true);buildUndo=[];buildRedo=[];learner=null;clearLearningStats();city?.setGrid(grid);refreshLayer();resetSearch('',true);syncGridInfo();renderStats();drawMinimap();message('A new city. A new set of possibilities. Press play to explore.');log(`${names[preset]||preset} generated · ${size} × ${size} · seed ${seed}.`);closeDrawers();}
+  function syncRushHourControls() {
+    const phase = grid.trafficPhase;
+    $('rush-hour-controls').hidden = !phase;
+    $('grid-size').disabled = Boolean(phase);
+    if (!phase) return;
+    $('rush-hour-phase').value = phase;
+    setText('rush-hour-description', rushHour.phases[phase].description);
+  }
+
+  function positionRushHourTools() {
+    const panel = $('map-environment');
+    const viewport = $('viewport');
+    const belowPanel = grid.trafficPhase && panel.parentElement === viewport && !panel.hidden
+      ? panel.offsetTop + panel.offsetHeight + 10
+      : 0;
+    viewport.style.setProperty('--rush-hour-tools-top', (belowPanel || 0) + 'px');
+  }
+
+  function updateRushHourReadout(path, cost, done) {
+    if (!grid.trafficPhase) return;
+    setText('rush-hour-result', path
+      ? rushHour.summary(cost, rushHour.distance(path, node => ({ r: node / grid.size | 0, c: node % grid.size })))
+      : done ? 'No route found' : '');
+  }
+
+  function changeRushHourPhase(phase) {
+    flushEdits();
+    if (!grid.setTrafficPhase(phase)) return;
+    comparisons = [];
+    comparisonToken++;
+    training = false;
+    learner = null;
+    clearLearningStats();
+    selectTab(false);
+    city?.setGrid(grid);
+    refreshLayer();
+    syncRushHourControls();
+    search = null;
+    finishSearch();
+  }
+  function generate(value = preset, newSeed = false, phase = 'clear') {
+    if (value === 'freebuild' || (editing && value === 'empty')) { newFreeCanvas(); return; }
+    finishBuildStroke();
+    cancelBuildQueue();
+    playing = training = false;
+    preset = value;
+    comparisons = [];
+    comparisonToken++;
+    const isRushHour = value === rushHour.preset;
+    const size = isRushHour ? rushHour.size : Math.min(E.limits.grid, Number($('grid-size').value) || grid.size);
+    const seed = newSeed ? Math.floor(Math.random() * 999999) + 1 : Math.max(1, Math.min(999999, Number($('seed').value) || 2084));
+    if (isRushHour && editing) stopFreeBuild();
+    grid = new E.Grid(size).generate(preset, seed);
+    if (editing) grid.enableFreeBuild(true);
+    if (isRushHour) {
+      grid.setTrafficPhase(phase);
+      $('diagonal').checked = false;
+      syncQuickControls();
+      setLighting('day');
+      selectTab(false);
+    }
+    buildUndo = [];
+    buildRedo = [];
+    learner = null;
+    clearLearningStats();
+    city?.setGrid(grid);
+    refreshLayer();
+    resetSearch('', true);
+    syncGridInfo();
+    renderStats();
+    drawMinimap();
+    message('A new city. A new set of possibilities. Press play to explore.');
+    log(`${names[preset] || preset} generated · ${size} × ${size} · seed ${seed}.`);
+    closeDrawers();
+    if (isRushHour) finishSearch();
+  }
   function toggleRun(){flushEdits();if(learning){toggleTraining();return;}if(playing){playing=false;setState('Paused');message('Paused. Step through each decision or resume the journey.');log('Search paused.');}else{if(!search||search.done)makeSearch();playing=true;accumulator=0;setState('Exploring');message('Exploring the city, one decision at a time.');log(`${E.algorithms[search.algorithm].name} started · ${options().diagonal?'8':'4'} directions.`);closeDrawers();}setRunButton();renderStats();}
   function finishSearch(){if(learning){toast('Switch to Pathfinding to finish a search.');return;}flushEdits();if(!search||search.done)makeSearch();playing=false;search.finish();renderSearch();setRunButton();}
   function stepSearch(){if(learning){if(!learner)makeLearner();training=false;learner.train(1);renderLearning();setRunButton();return;}flushEdits();playing=false;if(!search)makeSearch();if(!search.done){search.step();renderSearch();if(!search.done)setState('Paused');}setRunButton();}
@@ -4546,10 +4847,10 @@ button, input, select, textarea { font-family: var(--sans); }
     if(search.done&&!announced){announced=true;playing=false;const found=!!search.path;setState(found?'Route found':'No route');message(found?`A way through. ${search.path.length} route vertices, ${search.cost.toFixed(2)} travel cost.`:'No route connects these endpoints. Remove a building or move the destination.');log(found?`${E.algorithms[search.algorithm].name} completed · ${search.expanded} explored · cost ${search.cost.toFixed(2)} · ${search.elapsed.toFixed(2)} ms.`:'No route found between the current endpoints.',found?'info':'warn');if(found)runRecords.push({algorithm:search.algorithm,visited:search.visited.size,frontier:search.frontier.size,path:search.path.length,cost:search.cost,ms:search.elapsed,seed:grid.seed,size:grid.size});setRunButton();}
     renderStats();drawMinimap();drawPulse();
   }
-  function renderStats(){const s=learning?null:search,visited=s?.visited.size||0,walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0),path=learning?(policyResult?.reached?policyResult.path:null):s?.path,cost=learning?policyResult?.cost:s?.cost;const coverage=Math.min(100,visited/Math.max(1,walkable)*100);
+  function renderStats(){const s=learning?null:search,visited=s?.visited.size||0,walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0),path=learning?(policyResult?.reached?policyResult.path:null):s?.path,cost=learning?policyResult?.cost:s?.cost;const coverage=Math.min(100,visited/Math.max(1,walkable)*100);updateRushHourReadout(path,cost,s?.done);
     $('stat-visited').innerHTML=visited.toLocaleString()+`<small>/ ${grid.count.toLocaleString()}</small>`;setText('stat-frontier',s?.frontier.size||0);setText('stat-path',path?path.length:'—');setText('stat-cost',path?Number(cost).toFixed(1):'—');$('stat-time').innerHTML=(s?.elapsed||0).toFixed(1)+'<small>ms</small>';$('stat-coverage').innerHTML=coverage.toFixed(1)+'<small>%</small>';$('coverage-bar').style.width=coverage+'%';document.body.classList.toggle('has-search',!!(visited||path));
     const cursor=s?.cursor||0,total=s?.history.length||0;setText('history-label',`STEP ${String(cursor).padStart(3,'0')} / ${String(total).padStart(3,'0')}`);$('history').max=Math.max(1,total);$('history').value=cursor;$('history').disabled=!total;$('back-btn').disabled=learning||!cursor;setText('playback-label',learning?(training?'AGENT IS LEARNING':'REINFORCEMENT LEARNING'):playing?'DISCOVERING THE WAY':s?.done?(s.path?'JOURNEY COMPLETE':'NO ROUTE FOUND'):cursor?'SEARCH PLAYBACK':'READY TO EXPLORE');setText('route-badge',learning&&policyResult?.reached?'POLICY FOUND':s?.done?(s.path?'CONNECTED':'NO ROUTE'):playing?'EXPLORING':cursor?'IN PROGRESS':'NOT STARTED');}
-  function drawMinimap(canvas=$('minimap'),route=learning?policyResult?.path:search?.path,visited=learning?null:search?.visited,frontier=learning?null:search?.frontier){const x=canvas.getContext('2d'),w=canvas.width,h=canvas.height,n=grid.size;x.fillStyle='#101e19';x.fillRect(0,0,w,h);const cell=Math.min((w-24)/n,(h-18)/n),ox=(w-n*cell)/2,oy=(h-n*cell)/2,colors=['#30473d','#60746b','#41675b','#8e7750','#71624e'];for(let i=0;i<grid.count;i++){if(grid.freeBuild&&!grid.developed[i])continue;x.fillStyle=colors[grid.types[i]];if(visited?.has(i))x.fillStyle='#549488';if(frontier?.has(i))x.fillStyle='#d2ad70';x.fillRect(ox+(i%n)*cell,oy+(i/n|0)*cell,Math.max(1,cell-.5),Math.max(1,cell-.5));}if(route?.length){x.strokeStyle='#a9efc8';x.lineWidth=Math.max(1.2,cell*.42);x.lineJoin='round';x.beginPath();route.forEach((i,k)=>{const px=ox+(i%n+.5)*cell,py=oy+((i/n|0)+.5)*cell;k?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();}[[grid.start,'#baf3d3'],[grid.goal,'#ddadc9']].forEach(([i,color])=>{x.fillStyle=color;x.beginPath();x.arc(ox+(i%n+.5)*cell,oy+((i/n|0)+.5)*cell,Math.max(2.4,cell*.65),0,Math.PI*2);x.fill();});}
+  function drawMinimap(canvas=$('minimap'),route=learning?policyResult?.path:search?.path,visited=learning?null:search?.visited,frontier=learning?null:search?.frontier){const x=canvas.getContext('2d'),w=canvas.width,h=canvas.height,n=grid.size;x.fillStyle='#101e19';x.fillRect(0,0,w,h);const cell=Math.min((w-24)/n,(h-18)/n),ox=(w-n*cell)/2,oy=(h-n*cell)/2,colors=['#30473d','#60746b','#41675b','#8e7750','#71624e'];for(let i=0;i<grid.count;i++){if(grid.freeBuild&&!grid.developed[i])continue;x.fillStyle=colors[grid.types[i]];if(grid.queueVehicles(i))x.fillStyle=rushHour.colors.delay;else if(visited?.has(i))x.fillStyle='#549488';if(frontier?.has(i))x.fillStyle='#d2ad70';x.fillRect(ox+(i%n)*cell,oy+(i/n|0)*cell,Math.max(1,cell-.5),Math.max(1,cell-.5));}if(route?.length){x.strokeStyle='#a9efc8';x.lineWidth=Math.max(1.2,cell*.42);x.lineJoin='round';x.beginPath();route.forEach((i,k)=>{const px=ox+(i%n+.5)*cell,py=oy+((i/n|0)+.5)*cell;k?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();}[[grid.start,'#baf3d3'],[grid.goal,'#ddadc9']].forEach(([i,color])=>{x.fillStyle=color;x.beginPath();x.arc(ox+(i%n+.5)*cell,oy+((i/n|0)+.5)*cell,Math.max(2.4,cell*.65),0,Math.PI*2);x.fill();});}
   function drawPulse(){const c=$('pulse-chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);const data=learning?learner?.rewards||[]:pulse.map(v=>v[0]),second=learning?[]:pulse.map(v=>v[1]);setText('chart-title',learning?'REWARD CONVERGENCE':'SEARCH PULSE');setText('chart-value',learning?`${learner?.episodes||0} episodes`:`${search?.cursor||0} steps`);$('chart-key').innerHTML=learning?'<i></i> Episode reward':'<i></i> Explored <i></i> Frontier';if(data.length<2){x.strokeStyle='#668a7930';x.lineWidth=1;x.beginPath();x.moveTo(0,h-12);x.lineTo(w,h-12);x.stroke();return;}const all=data.concat(second),min=Math.min(0,...all),max=Math.max(1,...all),span=max-min||1;const line=(values,color,fill)=>{x.beginPath();values.forEach((v,i)=>{const px=i/(values.length-1)*w,py=h-10-(v-min)/span*(h-20);i?x.lineTo(px,py):x.moveTo(px,py);});x.strokeStyle=color;x.lineWidth=2;x.stroke();if(fill){x.lineTo(w,h);x.lineTo(0,h);x.closePath();const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#9ce7c61f');g.addColorStop(1,'#9ce7c600');x.fillStyle=g;x.fill();}};line(data,'#9ce7c6',true);if(second.length)line(second,'#d5b982',false);}
   function makeLearner(){learner=new E.QLearner(grid,{alpha:Number($('alpha').value),gamma:Number($('gamma').value),epsilon:Number($('epsilon').value),decay:Number($('decay').value),maxSteps:Number($('max-steps').value),diagonal:$('diagonal').checked});policyResult=null;refreshLayer();return learner;}
   function toggleTraining(){if(training){training=false;setState('Paused');log('Agent training paused.');}else{validateLearning();if(!learner)makeLearner();if(learner.episodes>=Number($('episodes').value)){makeLearner();}training=true;playing=false;city?.setPath(null);setState('Learning');log(`Q-learning started · target ${$('episodes').value} episodes.`);message('Learning through the city. Each journey makes the next decision a little wiser.');closeDrawers();}setRunButton();}
@@ -4566,7 +4867,7 @@ button, input, select, textarea { font-family: var(--sans); }
   function showModal(title,html,wide=false){globalThis.MetroSelect?.closeAll();comparisonToken++;playing=training=false;setRunButton();if(search&&!search.done)setState('Paused');lastFocus=document.activeElement;setText('modal-title',title);$('modal-content').innerHTML=html;$('modal').style.width=wide?'min(900px, calc(100vw - 32px))':'';if(!$('modal').open)$('modal').showModal();closeDrawers();globalThis.MetroSelect?.init($('modal'));}
   function closeModal(){globalThis.MetroSelect?.closeAll();comparisonToken++;$('modal').close();lastFocus?.focus();}
   function showExport(){showModal('Take your work with you.',`<p>Save a reproducible city, analyze experiment results, or keep a record of the decisions along the way.</p><div class="modal-grid"><button class="action-card" data-action="export-json">${icon('city')}<strong>City layout</strong><small>Terrain, elevation, endpoints, and generation seed. Ready to reopen.</small><span class="filetype">JSON · FULL WORKSPACE</span></button><button class="action-card" data-action="export-csv">${icon('chart')}<strong>Experiment results</strong><small>Explored nodes, route cost, length, and execution time.</small><span class="filetype">CSV · SPREADSHEET READY</span></button><button class="action-card" data-action="export-log">${icon('clock')}<strong>Simulation journal</strong><small>A timestamped record of this session's experiments.</small><span class="filetype">TXT · ACTIVITY LOG</span></button></div>`);}
-  function showMaps(){const maps=[['empty','Blank canvas','Start with open streets'],['downtown','Downtown','Clustered city blocks'],['manhattan','Manhattan','An ordered street network'],['recursive','Recursive maze','A winding, carved labyrinth'],['corridor','Corridor','Long connected passageways'],['spiral','Spiral','A route that winds inward'],['rooms','Rooms','Connected open quarters'],['cross','Crossroads','Divided urban sectors'],['random','Random city','A seeded urban scatter'],['snake','Serpentine','Switchbacks and long streets'],['grid','City grid','Regular blocks and avenues'],['terrain','Highlands','Elevation and weighted ground']];showModal('A different kind of city.',`<p>Every world uses your grid size and seed. Regenerate a preset to make your experiments reproducible.</p><div class="map-choice-grid">${maps.map(([key,name,desc])=>`<button class="map-choice" data-map="${key}"><b>${name}</b><small>${desc}</small></button>`).join('')}</div>`);}
+  function showMaps(){const maps=[['empty','Blank canvas','Start with open streets'],['downtown','Downtown','Clustered city blocks'],['rush-hour','Downtown rush hour','Compare clear streets and peak queues'],['manhattan','Manhattan','An ordered street network'],['recursive','Recursive maze','A winding, carved labyrinth'],['corridor','Corridor','Long connected passageways'],['spiral','Spiral','A route that winds inward'],['rooms','Rooms','Connected open quarters'],['cross','Crossroads','Divided urban sectors'],['random','Random city','A seeded urban scatter'],['snake','Serpentine','Switchbacks and long streets'],['grid','City grid','Regular blocks and avenues'],['terrain','Highlands','Elevation and weighted ground']];showModal('A different kind of city.',`<p>Every world uses your grid size and seed. Regenerate a preset to make your experiments reproducible.</p><div class="map-choice-grid">${maps.map(([key,name,desc])=>`<button class="map-choice" data-map="${key}"><b>${name}</b><small>${desc}</small></button>`).join('')}</div>`);}
   function showHelp(){const keys=[['Space','Run / pause search or training'],['S','Advance one search step'],['B','Step backward through history'],['F','Advance history / search'],['R','Reset the current path'],['X','Compare all nine algorithms'],['T','Switch to agent learning'],['G','Hide / show map controls'],['E','Open / close Free Build'],['P','Draw a street in Free Build'],['Ctrl+Z / Ctrl+Y','Undo / redo a build stroke'],['V','Orbit the city'],['1–4','Building · origin · goal · erase'],['5–7','Highway · traffic · mud'],['8 / 9','Raise / lower ground'],['Shift + draw','Temporarily erase'],['C','Choose a blank city'],['Esc','Close a dialog or drawer']];showModal('Make yourself at home.',`<p>Drag to orbit. Pinch or scroll to zoom; use two fingers or right-drag to pan. In Free Build, choose Navigate to move around, then Road or Building to draw. The minimap gives you a different perspective.</p><div class="shortcut-grid">${keys.map(([k,d])=>`<div class="shortcut-row"><span>${d}</span><kbd>${k}</kbd></div>`).join('')}</div>`);}
   function showLayers(){showModal('Read the city differently.',`<p>Choose what the ground reveals. Your architecture and journey remain in view.</p><div class="modal-grid">${[['base','city','Architecture','Clean streets and a detailed city.'],['search','route','Search activity','Explored cells and the active frontier.'],['cost','terrain','Terrain costs','Highway 0.5× · traffic 3× · mud 10×.']].map(([key,ic,title,desc])=>`<button class="action-card" data-layer="${key}">${icon(ic)}<strong>${title}${layer===key?' ✓':''}</strong><small>${desc}</small></button>`).join('')}</div><p style="margin:20px 0 0">The Learning tab offers Q-value heatmaps and policy arrows after training.</p>`);}
   function showWorkspaceMenu(){showModal('Your city workspace.',`<div class="modal-grid">${[['freebuild','road','Free Build','Draw roads, place buildings and expand the canvas.'],['simulation','route','Simulation','Algorithms, terrain and city generation.'],['learning','brain','Learning','Train an agent and explore its policy.'],['layers','layers','Map layers','Architecture, terrain costs and search activity.'],['display','settings','Display','Lighting, motion and rendering quality.'],['focus','focus','Focus on the city','Hide the interface. Press G or Escape to return.'],['help','help','Help & shortcuts','City navigation and keyboard controls.']].map(([key,ic,title,desc])=>`<button class="action-card" data-workspace="${key}">${icon(ic)}<strong>${title}</strong><small>${desc}</small></button>`).join('')}</div>`);}
@@ -4698,6 +4999,8 @@ button, input, select, textarea { font-family: var(--sans); }
       refreshLayer();resize();compassAngle=null;compassLabel='';updateCompass();$('scene-loading').hidden=true;$('scene-error').hidden=true;
     }catch(error){$('scene-loading').hidden=true;$('scene-error').hidden=false;setText('scene-error-text',error.message?.includes('WebGL')?'Enable hardware acceleration in your browser, then try again.':error.message||'The 3D engine could not start.');log('3D rendering unavailable: '+error.message,'warn');}
   }
+  $('rush-hour-phase').onchange = event => changeRushHourPhase(event.target.value);
+  new ResizeObserver(positionRushHourTools).observe($('map-environment'));
   $('retry-scene').onclick=()=>{city?.destroy();city=null;initScene();};$('city-canvas').addEventListener('webglcontextlost',e=>{e.preventDefault();playing=training=false;setRunButton();$('scene-error').hidden=false;setText('scene-error-text','The graphics context was interrupted. Try again to rebuild the city.');});
   new ResizeObserver(resize).observe($('viewport'));addEventListener('resize',()=>{syncViewportHeight();resize();syncDrawers();});globalThis.visualViewport?.addEventListener('resize',()=>{syncViewportHeight();resize();});document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=training=false;setRunButton();if(search&&!search.done)setState('Paused');}});
   function frame(time){requestAnimationFrame(frame);const dt=Math.min(200,time-lastFrame||16);lastFrame=time;
@@ -4707,6 +5010,7 @@ button, input, select, textarea { font-family: var(--sans); }
     if(time-lastUI>180){lastUI=time;setText('fps',(city?.fps||0)+' FPS');if(training)renderLearning();}
   }
   syncViewportHeight();syncGridInfo();updateAlgorithm();syncDrawers();renderStats();drawMinimap();drawPulse();log('City Studio ready · downtown district · seed 2084.');initScene();globalThis.MetroSelect?.init();requestAnimationFrame(frame);
+  if (rushHour.isPhase(requestedPhase)) generate(rushHour.preset, false, requestedPhase);
   globalThis.MetroApp={get grid(){return grid;},get search(){return search;},get learner(){return learner;},get city(){return city;},get state(){return {playing,training,learning,tool,preset,layer,editing,brushSize};},generate,importCity,compare,flushEdits,paintWorld,startFreeBuild,newFreeCanvas,finishBuildStroke};
 })();
 </script>

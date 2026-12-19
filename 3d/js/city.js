@@ -51,7 +51,7 @@
       for (let row = 0; row < 30; row++) for (let col = 0; col < 6; col++) if (hash(row * 31 + col * 47) > .64) { l.fillStyle = hash(row * 17 + col) > .5 ? '#ffe1a4' : '#c4e1e2'; l.fillRect(col * 21 + 4, row * 17 + 4, 12, 10); }
       const emissiveMap = new THREE.CanvasTexture(lit);emissiveMap.encoding=THREE.sRGBEncoding;
       map.wrapT = THREE.RepeatWrapping; emissiveMap.wrapT = THREE.RepeatWrapping;
-      const facade = [0xbed0ce, 0x839da5, 0xadc2cd, 0xc7b8a7, 0x798f99].map(color => {
+      const facade = [0xb8b4aa, 0x839398, 0xa7a9a1, 0x8b6455, 0x79848b].map(color => {
         const material = new THREE.MeshStandardMaterial({ color, map, emissiveMap, emissive: 0xffdeb3, emissiveIntensity: .35, roughness: .57, metalness: .24 });
         material.color.convertSRGBToLinear();
         material.userData.facade = true;
@@ -64,7 +64,10 @@
       // r128 does not color-manage hex albedos automatically. Linearizing them
       // prevents slate asphalt from becoming ice-white under sRGB output.
       const standard = (color, roughness = .8, metalness = 0) => new THREE.MeshStandardMaterial({ color:new THREE.Color(color).convertSRGBToLinear(), roughness, metalness });
-      return { facade, road: standard(0x384550), roadAlt: standard(0x3c4b55), highway: standard(0x324d54), traffic: standard(0x5a4939), mud: standard(0x706249), pavement: standard(0x738080), roof: standard(0x465961, .65), roofDark: standard(0x34464e), glass: standard(0x1d3e4a, .28, .6), ground: standard(0x203039), edge: standard(0x283a43), rail: standard(0x93a4a8,.45,.5), grass: standard(0x385b4b), trunk: standard(0x5d5140), leaves: standard(0x3e6c54), leaves2: standard(0x587b5a), water: new THREE.MeshStandardMaterial({ color: 0x244e58, roughness: .23, metalness: .4 }), line: new THREE.MeshBasicMaterial({ color: 0xd9dcc8, transparent: true, opacity: .5 }), orange: standard(0xeb9252), light: new THREE.MeshStandardMaterial({ color: 0xffedc6, emissive: 0xffd99f, emissiveIntensity: 1.2 }), vent: standard(0x819497,.6,.35), car: standard(0xffffff,.4,.25), carGlass: standard(0x182e39,.17,.5) };
+      return { facade, road: standard(0x333a40), roadAlt: standard(0x3c4349), highway: standard(0x394348), traffic: standard(0x655645), mud: standard(0x706249), pavement: standard(0xb8b4aa), roof: standard(0x465158, .65), roofDark: standard(0x343b40), glass: standard(0x344b53, .28, .6), ground: standard(0x252e2b), edge: standard(0x2a3436), rail: standard(0x93a4a8,.45,.5), grass: standard(0x52654a), trunk: standard(0x5d5140), leaves: standard(0x53674a), leaves2: standard(0x6e7c58), water: new THREE.MeshStandardMaterial({ color: 0x244e58, roughness: .23, metalness: .4 }), line: new THREE.MeshBasicMaterial({ color: 0xe2dec9, transparent: true, opacity: .62 }), orange: standard(0xeb9252), light: new THREE.MeshStandardMaterial({ color: 0xffedc6, emissive: 0xf0c27b, emissiveIntensity: 1.2 }), vent: standard(0x819497,.6,.35), car: standard(0xffffff,.4,.25), carGlass: standard(0x182e39,.17,.5),
+        queue: new THREE.MeshBasicMaterial({ color: 0xd5b982, toneMapped: false }),
+        signalStop: new THREE.MeshBasicMaterial({ color: 0xd97770, toneMapped: false }),
+        signalGo: new THREE.MeshBasicMaterial({ color: 0x9ce7c6, toneMapped: false }) };
     }
     batch(geometry, material, transforms, colors) {
       if (!transforms.length) return null;
@@ -169,17 +172,28 @@
       const gridLines = new THREE.GridHelper(this.freeBuild?400:160,this.freeBuild?400:80,0x263b43,0x20323a); gridLines.position.set(this.freeBuild?Math.round(centerX)+this.originX%1:centerX,this.freeBuild?-.012:-1.48,this.freeBuild?Math.round(centerZ)+this.originZ%1:centerZ); gridLines.material.transparent = true; gridLines.material.opacity = .2; gridLines.userData.ownedGeometry = true; gridLines.userData.ownedMaterial = true; gridLines.visible=!this.freeBuild||this.gridGuides; this.gridLines=gridLines;this.world.add(gridLines);
       this.pickPlane.constant=this.freeBuild?0:-.1;
       const boxes = Array.from({ length: 5 }, () => []), roads = Array.from({ length: 5 }, () => []), podiums = [], roofs = [], vents = [], ledges = [], glass = [], trunks = [], leaves = [], leaves2 = [], grasses = [], marks = [], poles = [], lamps = [], rails = [], cones = [];
+      const queueMarks = [], signalCases = [], signalLights = [];
+      const rushHour = grid.trafficPhase;
+      if (rushHour) gridLines.material.opacity = .08;
       for (let i = 0; i < n * n; i++) {
         if(!this.isDeveloped(i))continue;
         const x = this.originX+i%n+.5, z = this.originZ+Math.floor(i/n)+.5,type = this.terrain[i], y = this.level(i), seed=Math.round(x*127+z*373),h = hash(seed * 13 + 10);
+        const r = Math.floor(i / n), c = i % n;
         if (type === 1) {
           podiums.push([x, y + .065, z, .99, .13, .99, 0, 0, 0, i]);
-          const park = this.grid.preset!=='freebuild'&&hash(Math.floor(x / 3) * 109 + Math.floor(z / 3) * 47 + 931) > .93;
+          const districtEdge = rushHour && (r < 4 || r > 25 || c < 2 || c > 27);
+          const districtPark = rushHour && r >= 6 && r <= 9 && c >= 9 && c <= 13;
+          const park = districtEdge || districtPark || (this.grid.preset !== 'freebuild' && hash(Math.floor(x / 3) * 109 + Math.floor(z / 3) * 47 + 931) > .93);
           if (park) {
-            grasses.push([x, y + .14, z, .83, .045, .83]);
-            for (let k = 0; k < 2; k++) { const tx = x + (k ? .2 : -.19), tz = z + (hash(seed + k * 9) - .5) * .45, th = .38 + hash(seed + k) * .2; trunks.push([tx, y + .2 + th / 2, tz, .045, th, .045]); leaves.push([tx, y + .3 + th, tz, .25, .32, .25]); leaves2.push([tx - .07, y + .35 + th, tz + .05, .2, .22, .2]); }
+            const grassWidth = districtEdge ? .996 : .83;
+            grasses.push([x, y + .14, z, grassWidth, .045, grassWidth]);
+            const treeCount = districtEdge ? Number(hash(seed) > .81) : 2;
+            for (let k = 0; k < treeCount; k++) { const tx = x + (k ? .2 : -.19), tz = z + (hash(seed + k * 9) - .5) * .45, th = .38 + hash(seed + k) * .2; trunks.push([tx, y + .2 + th / 2, tz, .045, th, .045]); leaves.push([tx, y + .3 + th, tz, .25, .32, .25]); leaves2.push([tx - .07, y + .35 + th, tz + .05, .2, .22, .2]); }
           } else {
-            const center = Math.max(0, 1 - Math.hypot(x + 2, z) / (30 * .55)); const height = .85 + h * 1.7 + Math.pow(center, 1.6) * (1.3 + hash(seed + 69) * 3.1);
+            const center = Math.max(0, 1 - Math.hypot(x + 2, z) / (30 * .55));
+            const height = rushHour
+              ? .36 + h * .65 + center ** 2 * (.55 + hash(seed + 69) * 1.1)
+              : .85 + h * 1.7 + Math.pow(center, 1.6) * (1.3 + hash(seed + 69) * 3.1);
             const width = .82 + hash(seed + 51) * .12, depth = .82 + hash(seed + 21) * .12, facade = Math.floor(hash(seed + 7) * 5);
             this.buildingHeights[i]=height+.19;boxes[facade].push([x, y + .13 + height / 2, z, width, height, depth, 0, 0, 0, i]);
             roofs.push([x, y + .15 + height, z, width + .025, .055, depth + .025, 0, 0, 0, i]);
@@ -190,11 +204,41 @@
             if (height > 3) for (let k = 1; k < Math.floor(height); k++) ledges.push([x, y + .14 + k, z, width + .03, .025, depth + .03]);
           }
         } else {
-          roads[type < 5 ? type : 0].push([x, y + .015, z, 1.002, .03, 1.002, 0, 0, 0, i]);
-          const r = Math.floor(i / n), c = i % n,markRow=Math.floor(z),markCol=Math.floor(x);
+          const markRow=Math.floor(z),markCol=Math.floor(x);
           const horizontal = (c && this.terrain[i - 1] !== 1) && (c < n - 1 && this.terrain[i + 1] !== 1);
           const vertical = (r && this.terrain[i - n] !== 1) && (r < n - 1 && this.terrain[i + n] !== 1);
-          if (type !== 4 && (horizontal || vertical)) {
+          const streetWidth = rushHour && type !== 4 && r !== global.MetroRushHour?.avenue ? .78 : 1.002;
+          const asphaltWidth = vertical && !horizontal ? streetWidth : 1.002;
+          const asphaltDepth = horizontal && !vertical ? streetWidth : 1.002;
+          roads[type < 5 ? type : 0].push([x, y + .015, z, asphaltWidth, .03, asphaltDepth, 0, 0, 0, i]);
+          if (asphaltDepth < 1 || asphaltWidth < 1) {
+            for (const side of [-1, 1]) {
+              const offset = side * (1 + streetWidth) / 4;
+              const curb = (1 - streetWidth) / 2;
+              podiums.push(horizontal
+                ? [x, y + .032, z + offset, 1.002, .064, curb, 0, 0, 0, i]
+                : [x + offset, y + .032, z, curb, .064, 1.002, 0, 0, 0, i]);
+            }
+          }
+          if (rushHour && type !== 4) {
+            if (horizontal && !vertical) marks.push([x, y + .038, z, .5, .008, .022]);
+            if (vertical && !horizontal) marks.push([x, y + .039, z, .022, .008, .5]);
+            if (horizontal && vertical) {
+              for (const side of [-1, 1]) for (let k = -2; k <= 2; k++) {
+                marks.push([x + k * .14, y + .039, z + side * .41, .068, .008, .12]);
+                marks.push([x + side * .41, y + .039, z + k * .14, .12, .008, .068]);
+              }
+            }
+            const queued = grid.queueVehicles(i);
+            if (queued) queueMarks.push([x, y + .04, z + .38, .28 + queued * .08, .012, .065]);
+            if (grid.isTrafficSignal(i)) {
+              for (const side of [-1, 1]) {
+                poles.push([x + side * .44, y + .37, z + side * .44, .022, .74, .022]);
+                signalCases.push([x + side * .44, y + .74, z + side * .44, .076, .17, .086]);
+                signalLights.push([x + side * .44, y + .74, z + side * .44, .083, .052, .094]);
+              }
+            }
+          } else if (type !== 4 && (horizontal || vertical)) {
             if (horizontal && (!vertical || markRow % 5 === 0)) marks.push([x, y + .038, z, .35, .008, .018]);
             if (vertical && (!horizontal || markCol % 5 === 0)) marks.push([x, y + .039, z, .018, .008, .35]);
             if (horizontal && vertical && markRow % 5 === 0 && markCol % 5 === 0) for (let k = 0; k < 5; k++) { marks.push([x - .32 + k * .16, y + .04, z + .36, .085, .01, .17]); marks.push([x + .36, y + .04, z - .32 + k * .16, .17, .01, .085]); }
@@ -207,12 +251,16 @@
       boxes.forEach((v, i) => { const mesh = this.batch(this.box, m.facade[i], v); if (mesh) this.world.add(mesh); });
       roads.forEach((v, i) => { const mesh = this.batch(this.box, [m.road, m.road, m.highway, m.traffic, m.mud][i], v); if (mesh) this.world.add(mesh); });
       [[podiums,m.pavement],[roofs,m.roof],[vents,m.vent],[ledges,m.roofDark],[glass,m.glass],[grasses,m.grass],[trunks,m.trunk],[leaves,m.leaves],[leaves2,m.leaves2],[marks,m.line],[poles,m.roofDark],[lamps,m.light],[rails,m.rail],[cones,m.orange]].forEach(([v,mat]) => { const geo = v === leaves || v === leaves2 ? this.crownGeo : this.box, mesh = this.batch(geo,mat,v); if (mesh) this.world.add(mesh); });
+      for (const [transforms, material] of [[queueMarks, m.queue], [signalCases, m.roofDark], [signalLights, rushHour === 'clear' ? m.signalGo : m.signalStop]]) {
+        const mesh = this.batch(this.box, material, transforms);
+        if (mesh) this.world.add(mesh);
+      }
       // A slim architectural plinth keeps the model readable from every camera angle.
       if(!this.freeBuild){const trim = new THREE.Mesh(new THREE.BoxGeometry(n + 1.8, .028, .028), new THREE.MeshBasicMaterial({ color:0x78b7aa, transparent:true, opacity:.65 })); trim.position.set(centerX,-.39,centerZ+half+.87); trim.userData.ownedGeometry=true; trim.userData.ownedMaterial=true; this.world.add(trim);}
       const markerKey=[this.size,grid.start,grid.goal].join(':');
       if(this.markerKey!==markerKey){this.makeMarkers();this.markerKey=markerKey;}
       else this.markers.children.forEach(marker=>marker.position.copy(this.point(marker.userData.cellIndex,.1)));
-      if(previousGrid!==grid)this.carStates=[];
+      if(previousGrid!==grid){this.carStates=[];this.displayedTrafficPhase=null;}
       else if(previousSize!==n||previousOriginX!==this.originX||previousOriginZ!==this.originZ)this.remapTrafficStates(previousSize,previousOriginX,previousOriginZ);
       this.makeTraffic(); this.setTraffic(this.trafficVisible); this.makeOverlay(); this.setLayer(this.layer, this.layerData); this.setMode(this.mode); this.lastRebuild=performance.now();
       this.makeLandscape();this.makeParticles();
@@ -282,7 +330,7 @@
       // Instanced cylinders give real thickness on WebGL implementations where
       // LineBasicMaterial.linewidth is limited to one pixel. Both route passes
       // are transparent so all city/landscape geometry is drawn before them.
-      const segments=points.length-1,casing=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x135e49,.62),segments),core=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x94f5c7),segments);
+      const segments=points.length-1,casing=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x135e49,.62),segments),core=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x9ce7c6),segments);
       [casing,core].forEach((mesh,k)=>{mesh.renderOrder=1000+k;mesh.frustumCulled=false;mesh.userData.ownedGeometry=mesh.userData.ownedMaterial=true;});
       const transform=new THREE.Object3D(),up=new THREE.Vector3(0,1,0);
       for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],delta=b.clone().sub(a),length=delta.length();transform.position.copy(a).add(b).multiplyScalar(.5);transform.quaternion.setFromUnitVectors(up,delta.normalize());for(const [mesh,radius]of[[casing,.115],[core,.067]]){transform.scale.set(radius,length,radius);transform.updateMatrix();mesh.setMatrixAt(i-1,transform.matrix);}}
@@ -396,7 +444,8 @@
     advanceTrafficState(state,seconds,maxDistance=Infinity) {
       let remaining=seconds,budget=maxDistance,transitions=0;
       while(remaining>1e-10&&budget>1e-10&&transitions<32){
-        const speed=({0:.8,2:1.7,3:.32})[this.terrain[state.cell]]||.8,room=Math.max(0,state.length-state.s),distance=Math.min(room,remaining*speed,budget);
+        const speed=this.grid.trafficPhase ? .95 / this.grid.cellCost(state.cell) : (({0:.8,2:1.7,3:.32})[this.terrain[state.cell]]||.8);
+        const room=Math.max(0,state.length-state.s),distance=Math.min(room,remaining*speed,budget);
         state.s+=distance;remaining-=distance/speed;budget-=distance;
         if(state.s<state.length-1e-10)break;
         const prev=state.cell,cell=state.next,turns=state.turns+1,next=this.chooseTrafficNext(prev,cell,state.seed,turns),following=this.makeTrafficState(prev,cell,next,state.seed,0,turns);
@@ -409,6 +458,23 @@
       for(const mesh of [this.carBodies,this.carCabins,this.carLights])if(mesh?.parent){mesh.parent.remove(mesh);mesh.dispose();}
       this.carBodies=this.carCabins=this.carLights=null;
       const roads=this.buildTrafficCircuits(),routes=this.trafficCircuits,capacities=new Map(routes.map(route=>[route,0])),capacity=routes.reduce((sum,route)=>sum+route.capacity,0),count=roads?Math.min(72,Math.max(1,Math.floor(roads/8)),capacity):0;
+      if (this.grid.trafficPhase && this.grid.trafficPhase !== this.displayedTrafficPhase) {
+        // Place traffic at the same approaches that supply the routing delays.
+        // A visible car represents several vehicles in the scaled city view.
+        for (let cell = 0; cell < this.grid.count && states.length < count / 2; cell++) {
+          if (this.grid.queueVehicles(cell) < 2) continue;
+          const key = (cell - 1) + ':' + cell;
+          const next = this.trafficCircuitByEdge.get(key)?.next;
+          if (next === undefined) continue;
+          const state = this.makeTrafficState(cell - 1, cell, next, seed * 131 + cell, .18);
+          const route = state && this.trafficRoutePosition(state)?.circuit;
+          if (!route || capacities.get(route) >= route.capacity || states.some(other => this.trafficCollision(state.pose, other.pose))) continue;
+          states.push(state);
+          used.add(key);
+          capacities.set(route, capacities.get(route) + 1);
+        }
+      }
+      this.displayedTrafficPhase = this.grid.trafficPhase;
       for(const old of previous){
         if(states.length>=count)break;if(!Number.isFinite(old.s)||!Number.isFinite(old.seed)||!Number.isFinite(old.turns))continue;
         const restored=this.makeTrafficState(old.prev,old.cell,old.next,old.seed,old.s,old.turns),route=restored&&this.trafficRoutePosition(restored),key=old.prev+':'+old.cell;

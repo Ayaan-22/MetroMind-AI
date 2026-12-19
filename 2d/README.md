@@ -20,6 +20,8 @@ Open [Grid Lab](http://localhost:8000/). If the server started from the reposito
 
 ## Use Grid Lab
 
+Choose **Downtown rush hour** under **Tools** to load the shared Downtown map. Change **Downtown traffic** above the grid to recalculate the route and see its distance and estimated travel time. Amber bars mark the signal queues. The phase is included in the map’s JSON export for City Studio.
+
 1. Pick a grid size or maze in **Tools**. Drag a brush across the grid to place walls or paint highway (0.5×), traffic (3×), or mud (10×).
 2. Use **Start** and **Goal** to place the route endpoints. In **Algo**, choose a search strategy, then select **Find Path**.
 3. Use **Step** or the history buttons to inspect the search. Open **Stats** or the algorithm log to see what the search explored. Select **Compare All** to run all nine searches on the same grid.

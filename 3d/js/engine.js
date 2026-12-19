@@ -2,6 +2,8 @@
    Kept independent of the DOM and WebGL so experiments can be reproduced. */
 (function (scope) {
   'use strict';
+  if (typeof module !== 'undefined' && module.exports) require('./rush-hour.js');
+  const rushHour = scope.MetroRushHour;
   const limits = Object.freeze({ grid: 100, freeBuild: 200 });
   const terrain = Object.freeze([
     { id: 0, name: 'Street', cost: 1 },
@@ -55,7 +57,7 @@
       this.originX = this.originZ = -size / 2;
       this.freeBuild = false;
       this.start = size + 1; this.goal = this.count - size - 2;
-      this.version = 0; this.seed = 2084; this.preset = 'empty'; this.importNote = '';
+      this.version = 0; this.seed = 2084; this.preset = 'empty'; this.importNote = ''; this.trafficPhase = null;
     }
     valid(i) { return Number.isInteger(i) && i >= 0 && i < this.count; }
     set(i, type, elevation, developed = true) {
@@ -69,7 +71,7 @@
       if (this.types[i] === type && this.elevations[i] === e && this.developed[i] === d) return false;
       this.types[i] = type; this.elevations[i] = e; this.developed[i] = d; this.version++; return true;
     }
-    clear() { this.types.fill(0); this.elevations.fill(0); this.developed.fill(1); this.freeBuild = false; this.preset = 'empty'; this.version++; return this; }
+    clear() { this.types.fill(0); this.elevations.fill(0); this.developed.fill(1); this.freeBuild = false; this.preset = 'empty'; this.trafficPhase = null; this.version++; return this; }
     cellToWorld(i) {
       if (!this.valid(i)) return null;
       return { x: this.originX + i % this.size + 0.5, z: this.originZ + Math.floor(i / this.size) + 0.5 };
@@ -84,6 +86,7 @@
       if (typeof preserve !== 'boolean') throw new Error('Preserve must be true or false.');
       const wasFreeBuild = this.freeBuild;
       this.freeBuild = true;
+      if (this.trafficPhase) { this.trafficPhase = null; this.preset = 'freebuild'; }
       if (!preserve) {
         this.types.fill(1); this.elevations.fill(0); this.developed.fill(0);
         const row = Math.floor(this.size / 2), left = Math.max(1, Math.floor(this.size / 2) - 5), right = Math.min(this.size - 2, Math.floor(this.size / 2) + 5);
@@ -143,12 +146,27 @@
       }
       return result;
     }
+    setTrafficPhase(phase) {
+      if (this.preset !== rushHour.preset || !rushHour.isPhase(phase) || phase === this.trafficPhase) return false;
+      this.trafficPhase = phase; this.version++;
+      return true;
+    }
+    queueVehicles(index) {
+      return this.trafficPhase && this.types[index] !== 1 ? rushHour.queueAt(index / this.size | 0, index % this.size, this.trafficPhase) : 0;
+    }
+    isTrafficSignal(index) {
+      return Boolean(this.trafficPhase && this.types[index] !== 1 && rushHour.isSignal(index / this.size | 0, index % this.size));
+    }
+    cellCost(index) {
+      const base = terrain[this.types[index]].cost;
+      return this.trafficPhase ? rushHour.costAt(index / this.size | 0, index % this.size, this.trafficPhase, base) : base;
+    }
     cost(a, b) {
       if (!this.valid(a) || !this.valid(b) || this.types[a] === 1 || this.types[b] === 1) return Infinity;
       const dr = Math.abs((a / this.size | 0) - (b / this.size | 0)), dc = Math.abs(a % this.size - b % this.size);
       if (dr > 1 || dc > 1 || !dr && !dc) return Infinity;
       if (dr && dc && (this.types[(a / this.size | 0) * this.size + b % this.size] === 1 || this.types[(b / this.size | 0) * this.size + a % this.size] === 1)) return Infinity;
-      return (dr && dc ? Math.SQRT2 : 1) * terrain[this.types[b]].cost * (1 + Math.max(0, this.elevations[b] - this.elevations[a]) * 0.6);
+      return (dr && dc ? Math.SQRT2 : 1) * this.cellCost(b) * (1 + Math.max(0, this.elevations[b] - this.elevations[a]) * 0.6);
     }
     trace(a, b) {
       if (!this.valid(a) || !this.valid(b)) return null;
@@ -170,6 +188,10 @@
     segmentCost(a, b) {
       if (a === b) return 0;
       const cells = this.trace(a, b); if (!cells) return Infinity;
+      if (this.trafficPhase) {
+        // Charge a signal or queue on entry, just as a block-by-block route does.
+        return cells.slice(1).reduce((cost, cell, i) => cost + this.cost(cells[i], cell), 0);
+      }
       // Integrate cost over the actual straight line through cell-centred terrain.
       const ar = a / this.size | 0, ac = a % this.size, br = b / this.size | 0, bc = b % this.size;
       const distance = Math.hypot(br - ar, bc - ac), samples = Math.max(8, Math.ceil(distance * 12));
@@ -185,7 +207,15 @@
     }
     pathCost(path, anyAngle = false) { if (!path || !path.length) return Infinity; let result = 0; for (let i = 1; i < path.length; i++) result += anyAngle ? this.segmentCost(path[i - 1], path[i]) : this.cost(path[i - 1], path[i]); return result; }
     generate(preset = 'downtown', seed = 2084) {
+      if (preset === rushHour.preset && this.size !== rushHour.size) throw new Error('Downtown rush hour uses a 30 × 30 grid.');
       this.clear(); this.preset = preset; this.seed = Number(seed) >>> 0; const rand = random(this.seed), n = this.size, t = this.types, e = this.elevations;
+      if (preset === rushHour.preset) {
+        this.start = rushHour.start.r * n + rushHour.start.c;
+        this.goal = rushHour.goal.r * n + rushHour.goal.c;
+        for (let i = 0; i < this.count; i++) t[i] = rushHour.isStreet(i / n | 0, i % n) ? 0 : 1;
+        this.setTrafficPhase('clear');
+        return this;
+      }
       this.start = n + 1; this.goal = (n - 2) * n + n - 2;
       const at = (r, c, type) => { if (r >= 0 && c >= 0 && r < n && c < n) t[r * n + c] = type; };
       if (preset === 'empty') { this.version++; return this; }
@@ -244,7 +274,7 @@
       }
       this.version++; return this;
     }
-    serialize() { return { format: 'metromind-3d', version: 3, size: this.size, N: this.size, seed: this.seed, preset: this.preset, start: this.start, goal: this.goal, types: Array.from(this.types), elevations: Array.from(this.elevations), originX: this.originX, originZ: this.originZ, freeBuild: this.freeBuild, developed: Array.from(this.developed) }; }
+    serialize() { return { format: 'metromind-3d', version: 3, size: this.size, N: this.size, seed: this.seed, preset: this.preset, start: this.start, goal: this.goal, types: Array.from(this.types), elevations: Array.from(this.elevations), originX: this.originX, originZ: this.originZ, freeBuild: this.freeBuild, developed: Array.from(this.developed), ...(this.trafficPhase ? { trafficPhase: this.trafficPhase } : {}) }; }
     static fromJSON(input) {
       const data = typeof input === 'string' ? JSON.parse(input) : input;
       if (!data || typeof data !== 'object') throw new Error('The file must contain a city layout.');
@@ -290,7 +320,15 @@
       if (!grid.valid(grid.start) || !grid.valid(grid.goal) || grid.start === grid.goal) throw new Error('Choose distinct start and destination cells inside the grid.');
       if (grid.types[grid.start] === 1 || grid.types[grid.goal] === 1) throw new Error('Start and destination cannot be inside buildings.');
       if (!grid.developed[grid.start] || !grid.developed[grid.goal]) throw new Error('Start and destination must be on developed ground.');
-      grid.seed = Number.isInteger(data.seed) ? data.seed : 2084; grid.preset = typeof data.preset === 'string' ? data.preset.slice(0, 40) : 'imported'; grid.version++; return grid;
+      grid.seed = Number.isInteger(data.seed) ? data.seed : 2084; grid.preset = typeof data.preset === 'string' ? data.preset.slice(0, 40) : 'imported';
+      if (data.trafficPhase !== undefined) {
+        if (grid.freeBuild || sourceRows !== rushHour.size || sourceCols !== rushHour.size || !grid.setTrafficPhase(data.trafficPhase)) {
+          throw new Error('Invalid Downtown rush-hour traffic phase or map dimensions.');
+        }
+      } else if (grid.preset === rushHour.preset) {
+        throw new Error('The Downtown rush-hour map is missing its traffic phase.');
+      }
+      grid.version++; return grid;
     }
   }
   function heuristic(grid, a, b, options, minCost = 0.5) {
@@ -502,6 +540,6 @@
       this.lastRollout = { path, reached: i === this.grid.goal, cost: i === this.grid.goal ? this.grid.pathCost(path) : Infinity }; return this.lastRollout;
     }
   }
-  scope.MetroEngine = { Grid, SearchSession, QLearner, algorithms, terrain, random, limits };
+  scope.MetroEngine = { Grid, SearchSession, QLearner, algorithms, terrain, random, limits, rushHour };
   if (typeof module !== 'undefined' && module.exports) module.exports = scope.MetroEngine;
 })(globalThis);

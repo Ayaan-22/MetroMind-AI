@@ -2,18 +2,19 @@
 .map-first .viewport {
   --tool-top: 146px;
   --tool-bottom: 126px;
+  --placed-tool-top: max(var(--tool-top), var(--rush-hour-tools-top, 0px));
 }
 
 .map-first .map-tools,
 .map-first .map-tools.expanded {
-  top: var(--tool-top);
+  top: var(--placed-tool-top);
   left: var(--map-edge);
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
   gap: 3px;
   width: 46px;
-  max-height: calc(100% - var(--tool-top) - var(--tool-bottom));
+  max-height: calc(100% - var(--placed-tool-top) - var(--tool-bottom));
   padding: 6px;
   overflow: visible;
   z-index: 13;
@@ -49,10 +50,10 @@
 
 .terrain-palette {
   position: absolute;
-  top: var(--tool-top,146px);
+  top: var(--placed-tool-top,146px);
   left: calc(var(--map-edge,20px) + 56px);
   width: min(268px, calc(100% - var(--map-edge,20px) * 2 - 56px));
-  max-height: calc(100% - var(--tool-top,146px) - var(--tool-bottom,126px));
+  max-height: calc(100% - var(--placed-tool-top,146px) - var(--tool-bottom,126px));
   z-index: 14;
   overflow: auto;
   overscroll-behavior: contain;
@@ -122,5 +123,5 @@
 @media (max-height: 640px) {
   .map-first .viewport { --tool-top: 140px; --tool-bottom: 110px; }
   .map-first .map-tools, .map-first .map-tools.expanded { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
-  .terrain-palette { max-height: calc(100% - var(--tool-top) - var(--tool-bottom)); }
+  .terrain-palette { max-height: calc(100% - var(--placed-tool-top) - var(--tool-bottom)); }
 }

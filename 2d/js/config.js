@@ -1,3 +1,7 @@
+import './rush-hour.js';
+
+export const RushHour = globalThis.MetroRushHour;
+
 export const COLS_INITIAL = 50;
 export const ROWS_INITIAL = 30;
 export const CELL_MIN = 8;
@@ -20,6 +24,11 @@ export const TERRAIN_COST = {
   [TRAFFIC]: 3.0,
   [MUD]: 10.0,
 };
+
+export function terrainCostAt(terrain, r, c) {
+  const base = TERRAIN_COST[terrain[r]?.[c]] ?? 1;
+  return terrain.trafficPhase ? RushHour.costAt(r, c, terrain.trafficPhase, base) : base;
+}
 
 export const TOAST_ICONS = {
   success: "✓",

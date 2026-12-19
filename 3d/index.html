@@ -110,6 +110,7 @@
         <section class="control-section environment-section"><div class="section-label">BUILD YOUR ENVIRONMENT <span>02</span></div>
           <div id="environment-slot"></div>
           <div class="preset-grid">
+            <button class="preset" data-preset="rush-hour"><span class="preset-art downtown-art"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Downtown rush hour<small>Signal queues</small></span><b>↗</b></button>
             <button class="preset active" data-preset="downtown"><span class="preset-art downtown-art"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Downtown<small>Urban blocks</small></span><b>↗</b></button>
             <button class="preset" data-preset="manhattan"><span class="preset-art manhattan-art"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Manhattan<small>Street network</small></span><b>↗</b></button>
             <button class="preset" data-preset="recursive"><span class="preset-art maze-art"></span><span>Labyrinth<small>Complex routes</small></span><b>↗</b></button>
@@ -143,6 +144,15 @@
           <div class="command-map"><button class="button" id="quick-maps"><svg><use href="#i-layers"/></svg>Maps</button><button class="icon-button" id="quick-regenerate" aria-label="Regenerate map" title="Regenerate with a new seed"><svg><use href="#i-shuffle"/></svg></button></div>
           </div>
           <div class="command-switches"><label title="Allow eight directions without cutting corners"><input type="checkbox" id="quick-diagonal">Diagonal</label><label title="Adapt the route when the city changes"><input type="checkbox" id="quick-replan" checked>Replan</label></div>
+          <div class="rush-hour-controls" id="rush-hour-controls" hidden>
+            <label for="rush-hour-phase">Downtown traffic</label>
+            <select id="rush-hour-phase">
+              <option value="clear">15:45 · Clear</option>
+              <option value="building">16:30 · Building</option>
+              <option value="peak">17:15 · Peak</option>
+            </select>
+            <div class="rush-hour-readout"><span id="rush-hour-description"></span><output id="rush-hour-result" aria-live="polite"></output></div>
+          </div>
         </div>
 
         <div class="builder-workspace" id="builder-workspace" hidden aria-label="Free Build editor">
@@ -194,6 +204,7 @@
   <input id="import-file" type="file" accept="application/json,.json" hidden>
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
+  <script src="js/rush-hour.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/city.js"></script>
   <script src="js/select.js"></script>

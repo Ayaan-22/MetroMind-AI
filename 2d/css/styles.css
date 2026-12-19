@@ -1234,6 +1234,11 @@ input[type="range"]:focus-visible {
   background: var(--bg);
   position: relative;
 }
+.canvas-wrap .rush-hour-controls { flex-shrink: 0; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--br1); }
+[data-theme="light"] .canvas-wrap .rush-hour-controls { color: var(--tx1); }
+[data-theme="light"] .canvas-wrap .rush-hour-controls select { background: var(--bg2); border-color: var(--br3); }
+[data-theme="light"] .canvas-wrap .rush-hour-readout { color: var(--tx2); }
+[data-theme="light"] .canvas-wrap .rush-hour-readout output { color: var(--accent); }
 .canvas-toolbar {
   padding: 8px 12px;
   border-bottom: 1px solid var(--br1);

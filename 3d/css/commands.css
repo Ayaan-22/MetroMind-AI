@@ -34,6 +34,7 @@
 .command-switches { display: flex; align-items: center; gap: 16px; padding-top: 10px; margin-top: 8px; border-top: 1px solid #86b4982b; }
 .command-switches label { display: flex; align-items: center; gap: 6px; color: #bad3c4; font-size: 12px; cursor: pointer; }
 .command-switches input { width: 14px; height: 14px; margin: 0; accent-color: var(--mint); }
+.map-environment .rush-hour-controls { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--mm-line); }
 #algorithm-slot .command-search { margin: 0 0 14px; }
 #algorithm-slot .command-search > label { display: none; }
 #algorithm-slot .select-wrap, #algorithm-slot .metro-select { width: 100%; margin: 0; }

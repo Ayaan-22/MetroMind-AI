@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id), E = globalThis.MetroEngine;
   const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const names = {freebuild:'Free Build Canvas',downtown:'Downtown',manhattan:'Manhattan Quarter',recursive:'The Labyrinth',maze:'The Labyrinth',terrain:'Highland District',perlin:'Highland District',empty:'A Blank Canvas',corridor:'The Long Way',spiral:'Spiral District',rooms:'Connected Quarters',cross:'The Crossroads',random:'Uncharted City',snake:'Serpentine District',grid:'The Grid'};
+  const names = {freebuild:'Free Build Canvas',downtown:'Downtown','rush-hour':'Downtown rush hour',manhattan:'Manhattan Quarter',recursive:'The Labyrinth',maze:'The Labyrinth',terrain:'Highland District',perlin:'Highland District',empty:'A Blank Canvas',corridor:'The Long Way',spiral:'Spiral District',rooms:'Connected Quarters',cross:'The Crossroads',random:'Uncharted City',snake:'Serpentine District',grid:'The Grid'};
   const descriptions = {
     astar:['HEURISTIC SEARCH','Optimal*','Balances the journey so far with the distance ahead. A smart starting point for city routing.','f(n) = g(n) + w · h(n)'],
     dijkstra:['UNIFORM COST','Optimal','Follows the lowest travel cost. Finds the cheapest route across every kind of terrain.','f(n) = g(n)'],
@@ -23,6 +23,8 @@
   let policyResult = null, comparisonToken = 0, reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let editing=false,brushSize=1,buildUndo=[],buildRedo=[],strokeBefore=null,strokeChanged=false,strokeLast=null,strokeLimitReported=false;
   const panelPins={'control-panel':false,'analytics-panel':false},panelFocus={'control-panel':null,'analytics-panel':null};
+  const rushHour = E.rushHour;
+  const requestedPhase = globalThis.location ? new URLSearchParams(globalThis.location.search).get(rushHour.preset) : null;
   let mobilePanel='control-panel';
   let compassAngle=null,compassLabel='';
   let sidebarCollapsed=false;
@@ -110,7 +112,7 @@
   function cancelBuildQueue(){clearTimeout(editTimer);editTimer=null;pendingEdits.clear();strokeBefore=null;strokeLast=null;strokeChanged=false;strokeLimitReported=false;}
   function startFreeBuild(){
     if(editing){stopFreeBuild();return;}
-    flushEdits();setTerrainPalette(false);editing=true;grid.enableFreeBuild(true);buildUndo=[];buildRedo=[];
+    flushEdits();setTerrainPalette(false);editing=true;grid.enableFreeBuild(true);preset=grid.preset;buildUndo=[];buildRedo=[];
     city?.setEditor(true,{brushSize,showGrid:$('grid-guides').checked});city?.setGrid(grid);selectTool('road');
     resetSearch('',true);refreshLayer();syncGridInfo();updateBuilder();closeDrawers();
     setText('build-help',`You are editing this city. Draw beyond the edge, or choose New canvas to start fresh. Limit: ${E.limits.freeBuild} × ${E.limits.freeBuild} blocks.`);
@@ -162,9 +164,84 @@
     const element=$('cell-tooltip'),rect=$('viewport').getBoundingClientRect();element.hidden=false;element.innerHTML='UNBUILT GROUND<small>Draw a street or place a building.</small>';element.style.left=Math.max(12,Math.min(rect.width-210,event.clientX-rect.left+17))+'px';element.style.top=Math.max(50,Math.min(rect.height-70,event.clientY-rect.top+15))+'px';
   }
   function hover(index,event){if(index<0){$('cell-tooltip').hidden=true;setText('hover-coordinates',`${grid.size} × ${grid.size} CITY GRID`);return;}const r=(index/grid.size|0)+1,c=index%grid.size+1;setText('hover-coordinates',`BLOCK ${String(r).padStart(2,'0')} · AVE ${String(c).padStart(2,'0')}`);if(tool==='view'||!event){$('cell-tooltip').hidden=true;return;}const el=$('cell-tooltip'),rect=$('viewport').getBoundingClientRect();el.hidden=false;el.innerHTML=`${E.terrain[grid.types[index]].name.toUpperCase()} · ${r}, ${c}<small>${grid.types[index]===1?'Impassable':E.terrain[grid.types[index]].cost+'× travel cost'}${grid.elevations[index]?' · elevation '+grid.elevations[index].toFixed(1):''}</small>`;el.style.left=Math.max(52,Math.min(rect.width-150,event.clientX-rect.left+16))+'px';el.style.top=Math.max(45,Math.min(rect.height-70,event.clientY-rect.top-30))+'px';}
-  function syncGridInfo(){const n=grid.size,buildings=grid.types.reduce((a,t,i)=>a+(t===1&&(!grid.freeBuild||grid.developed[i])),0),walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0);setText('city-name',names[preset]||'Imported District');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);setText('city-seed','SEED '+grid.seed);setText('minimap-size',`${n} × ${n}`);setText('walkable-label',walkable);setText('building-label',buildings+' buildings');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);const sizeSelect=$('grid-size');if(sizeSelect.options&&!Array.from(sizeSelect.options).some(option=>option.value===String(n))){const option=document.createElement('option');option.value=String(n);option.textContent=n+' × '+n+' (custom)';sizeSelect.append(option);}sizeSelect.value=String(n);$('seed').value=grid.seed;document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('active',b.dataset.preset===preset));setText('origin-label',coordinates(grid.start));setText('goal-label',coordinates(grid.goal));setText('hover-coordinates',`${n} × ${n} CITY GRID`);globalThis.MetroSelect?.sync();updateBuilder();}
+  function syncGridInfo(){syncRushHourControls();const n=grid.size,buildings=grid.types.reduce((a,t,i)=>a+(t===1&&(!grid.freeBuild||grid.developed[i])),0),walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0);setText('city-name',names[preset]||'Imported District');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);setText('city-seed','SEED '+grid.seed);setText('minimap-size',`${n} × ${n}`);setText('walkable-label',walkable);setText('building-label',buildings+' buildings');setText('scene-grid-label',`${grid.count.toLocaleString()} NODES`);const sizeSelect=$('grid-size');if(sizeSelect.options&&!Array.from(sizeSelect.options).some(option=>option.value===String(n))){const option=document.createElement('option');option.value=String(n);option.textContent=n+' × '+n+' (custom)';sizeSelect.append(option);}sizeSelect.value=String(n);$('seed').value=grid.seed;document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('active',b.dataset.preset===preset));setText('origin-label',coordinates(grid.start));setText('goal-label',coordinates(grid.goal));setText('hover-coordinates',`${n} × ${n} CITY GRID`);globalThis.MetroSelect?.sync();updateBuilder();}
   function coordinates(index){if(grid.freeBuild){const point=grid.cellToWorld(index);return 'X '+point.x.toFixed(1)+' · Z '+point.z.toFixed(1);}return `BLOCK ${String((index/grid.size|0)+1).padStart(2,'0')} · AVE ${String(index%grid.size+1).padStart(2,'0')}`;}
-  function generate(value=preset,newSeed=false){if(value==='freebuild'||(editing&&value==='empty')){newFreeCanvas();return;}finishBuildStroke();playing=training=false;preset=value;comparisons=[];comparisonToken++;const size=Math.min(E.limits.grid,Number($('grid-size').value)||grid.size),seed=newSeed?Math.floor(Math.random()*999999)+1:Math.max(1,Math.min(999999,Number($('seed').value)||2084));grid=new E.Grid(size).generate(preset,seed);if(editing)grid.enableFreeBuild(true);buildUndo=[];buildRedo=[];learner=null;clearLearningStats();city?.setGrid(grid);refreshLayer();resetSearch('',true);syncGridInfo();renderStats();drawMinimap();message('A new city. A new set of possibilities. Press play to explore.');log(`${names[preset]||preset} generated · ${size} × ${size} · seed ${seed}.`);closeDrawers();}
+  function syncRushHourControls() {
+    const phase = grid.trafficPhase;
+    $('rush-hour-controls').hidden = !phase;
+    $('grid-size').disabled = Boolean(phase);
+    if (!phase) return;
+    $('rush-hour-phase').value = phase;
+    setText('rush-hour-description', rushHour.phases[phase].description);
+  }
+
+  function positionRushHourTools() {
+    const panel = $('map-environment');
+    const viewport = $('viewport');
+    const belowPanel = grid.trafficPhase && panel.parentElement === viewport && !panel.hidden
+      ? panel.offsetTop + panel.offsetHeight + 10
+      : 0;
+    viewport.style.setProperty('--rush-hour-tools-top', (belowPanel || 0) + 'px');
+  }
+
+  function updateRushHourReadout(path, cost, done) {
+    if (!grid.trafficPhase) return;
+    setText('rush-hour-result', path
+      ? rushHour.summary(cost, rushHour.distance(path, node => ({ r: node / grid.size | 0, c: node % grid.size })))
+      : done ? 'No route found' : '');
+  }
+
+  function changeRushHourPhase(phase) {
+    flushEdits();
+    if (!grid.setTrafficPhase(phase)) return;
+    comparisons = [];
+    comparisonToken++;
+    training = false;
+    learner = null;
+    clearLearningStats();
+    selectTab(false);
+    city?.setGrid(grid);
+    refreshLayer();
+    syncRushHourControls();
+    search = null;
+    finishSearch();
+  }
+  function generate(value = preset, newSeed = false, phase = 'clear') {
+    if (value === 'freebuild' || (editing && value === 'empty')) { newFreeCanvas(); return; }
+    finishBuildStroke();
+    cancelBuildQueue();
+    playing = training = false;
+    preset = value;
+    comparisons = [];
+    comparisonToken++;
+    const isRushHour = value === rushHour.preset;
+    const size = isRushHour ? rushHour.size : Math.min(E.limits.grid, Number($('grid-size').value) || grid.size);
+    const seed = newSeed ? Math.floor(Math.random() * 999999) + 1 : Math.max(1, Math.min(999999, Number($('seed').value) || 2084));
+    if (isRushHour && editing) stopFreeBuild();
+    grid = new E.Grid(size).generate(preset, seed);
+    if (editing) grid.enableFreeBuild(true);
+    if (isRushHour) {
+      grid.setTrafficPhase(phase);
+      $('diagonal').checked = false;
+      syncQuickControls();
+      setLighting('day');
+      selectTab(false);
+    }
+    buildUndo = [];
+    buildRedo = [];
+    learner = null;
+    clearLearningStats();
+    city?.setGrid(grid);
+    refreshLayer();
+    resetSearch('', true);
+    syncGridInfo();
+    renderStats();
+    drawMinimap();
+    message('A new city. A new set of possibilities. Press play to explore.');
+    log(`${names[preset] || preset} generated · ${size} × ${size} · seed ${seed}.`);
+    closeDrawers();
+    if (isRushHour) finishSearch();
+  }
   function toggleRun(){flushEdits();if(learning){toggleTraining();return;}if(playing){playing=false;setState('Paused');message('Paused. Step through each decision or resume the journey.');log('Search paused.');}else{if(!search||search.done)makeSearch();playing=true;accumulator=0;setState('Exploring');message('Exploring the city, one decision at a time.');log(`${E.algorithms[search.algorithm].name} started · ${options().diagonal?'8':'4'} directions.`);closeDrawers();}setRunButton();renderStats();}
   function finishSearch(){if(learning){toast('Switch to Pathfinding to finish a search.');return;}flushEdits();if(!search||search.done)makeSearch();playing=false;search.finish();renderSearch();setRunButton();}
   function stepSearch(){if(learning){if(!learner)makeLearner();training=false;learner.train(1);renderLearning();setRunButton();return;}flushEdits();playing=false;if(!search)makeSearch();if(!search.done){search.step();renderSearch();if(!search.done)setState('Paused');}setRunButton();}
@@ -174,10 +251,10 @@
     if(search.done&&!announced){announced=true;playing=false;const found=!!search.path;setState(found?'Route found':'No route');message(found?`A way through. ${search.path.length} route vertices, ${search.cost.toFixed(2)} travel cost.`:'No route connects these endpoints. Remove a building or move the destination.');log(found?`${E.algorithms[search.algorithm].name} completed · ${search.expanded} explored · cost ${search.cost.toFixed(2)} · ${search.elapsed.toFixed(2)} ms.`:'No route found between the current endpoints.',found?'info':'warn');if(found)runRecords.push({algorithm:search.algorithm,visited:search.visited.size,frontier:search.frontier.size,path:search.path.length,cost:search.cost,ms:search.elapsed,seed:grid.seed,size:grid.size});setRunButton();}
     renderStats();drawMinimap();drawPulse();
   }
-  function renderStats(){const s=learning?null:search,visited=s?.visited.size||0,walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0),path=learning?(policyResult?.reached?policyResult.path:null):s?.path,cost=learning?policyResult?.cost:s?.cost;const coverage=Math.min(100,visited/Math.max(1,walkable)*100);
+  function renderStats(){const s=learning?null:search,visited=s?.visited.size||0,walkable=grid.count-grid.types.reduce((a,t)=>a+(t===1),0),path=learning?(policyResult?.reached?policyResult.path:null):s?.path,cost=learning?policyResult?.cost:s?.cost;const coverage=Math.min(100,visited/Math.max(1,walkable)*100);updateRushHourReadout(path,cost,s?.done);
     $('stat-visited').innerHTML=visited.toLocaleString()+`<small>/ ${grid.count.toLocaleString()}</small>`;setText('stat-frontier',s?.frontier.size||0);setText('stat-path',path?path.length:'—');setText('stat-cost',path?Number(cost).toFixed(1):'—');$('stat-time').innerHTML=(s?.elapsed||0).toFixed(1)+'<small>ms</small>';$('stat-coverage').innerHTML=coverage.toFixed(1)+'<small>%</small>';$('coverage-bar').style.width=coverage+'%';document.body.classList.toggle('has-search',!!(visited||path));
     const cursor=s?.cursor||0,total=s?.history.length||0;setText('history-label',`STEP ${String(cursor).padStart(3,'0')} / ${String(total).padStart(3,'0')}`);$('history').max=Math.max(1,total);$('history').value=cursor;$('history').disabled=!total;$('back-btn').disabled=learning||!cursor;setText('playback-label',learning?(training?'AGENT IS LEARNING':'REINFORCEMENT LEARNING'):playing?'DISCOVERING THE WAY':s?.done?(s.path?'JOURNEY COMPLETE':'NO ROUTE FOUND'):cursor?'SEARCH PLAYBACK':'READY TO EXPLORE');setText('route-badge',learning&&policyResult?.reached?'POLICY FOUND':s?.done?(s.path?'CONNECTED':'NO ROUTE'):playing?'EXPLORING':cursor?'IN PROGRESS':'NOT STARTED');}
-  function drawMinimap(canvas=$('minimap'),route=learning?policyResult?.path:search?.path,visited=learning?null:search?.visited,frontier=learning?null:search?.frontier){const x=canvas.getContext('2d'),w=canvas.width,h=canvas.height,n=grid.size;x.fillStyle='#101e19';x.fillRect(0,0,w,h);const cell=Math.min((w-24)/n,(h-18)/n),ox=(w-n*cell)/2,oy=(h-n*cell)/2,colors=['#30473d','#60746b','#41675b','#8e7750','#71624e'];for(let i=0;i<grid.count;i++){if(grid.freeBuild&&!grid.developed[i])continue;x.fillStyle=colors[grid.types[i]];if(visited?.has(i))x.fillStyle='#549488';if(frontier?.has(i))x.fillStyle='#d2ad70';x.fillRect(ox+(i%n)*cell,oy+(i/n|0)*cell,Math.max(1,cell-.5),Math.max(1,cell-.5));}if(route?.length){x.strokeStyle='#a9efc8';x.lineWidth=Math.max(1.2,cell*.42);x.lineJoin='round';x.beginPath();route.forEach((i,k)=>{const px=ox+(i%n+.5)*cell,py=oy+((i/n|0)+.5)*cell;k?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();}[[grid.start,'#baf3d3'],[grid.goal,'#ddadc9']].forEach(([i,color])=>{x.fillStyle=color;x.beginPath();x.arc(ox+(i%n+.5)*cell,oy+((i/n|0)+.5)*cell,Math.max(2.4,cell*.65),0,Math.PI*2);x.fill();});}
+  function drawMinimap(canvas=$('minimap'),route=learning?policyResult?.path:search?.path,visited=learning?null:search?.visited,frontier=learning?null:search?.frontier){const x=canvas.getContext('2d'),w=canvas.width,h=canvas.height,n=grid.size;x.fillStyle='#101e19';x.fillRect(0,0,w,h);const cell=Math.min((w-24)/n,(h-18)/n),ox=(w-n*cell)/2,oy=(h-n*cell)/2,colors=['#30473d','#60746b','#41675b','#8e7750','#71624e'];for(let i=0;i<grid.count;i++){if(grid.freeBuild&&!grid.developed[i])continue;x.fillStyle=colors[grid.types[i]];if(grid.queueVehicles(i))x.fillStyle=rushHour.colors.delay;else if(visited?.has(i))x.fillStyle='#549488';if(frontier?.has(i))x.fillStyle='#d2ad70';x.fillRect(ox+(i%n)*cell,oy+(i/n|0)*cell,Math.max(1,cell-.5),Math.max(1,cell-.5));}if(route?.length){x.strokeStyle='#a9efc8';x.lineWidth=Math.max(1.2,cell*.42);x.lineJoin='round';x.beginPath();route.forEach((i,k)=>{const px=ox+(i%n+.5)*cell,py=oy+((i/n|0)+.5)*cell;k?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();}[[grid.start,'#baf3d3'],[grid.goal,'#ddadc9']].forEach(([i,color])=>{x.fillStyle=color;x.beginPath();x.arc(ox+(i%n+.5)*cell,oy+((i/n|0)+.5)*cell,Math.max(2.4,cell*.65),0,Math.PI*2);x.fill();});}
   function drawPulse(){const c=$('pulse-chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);const data=learning?learner?.rewards||[]:pulse.map(v=>v[0]),second=learning?[]:pulse.map(v=>v[1]);setText('chart-title',learning?'REWARD CONVERGENCE':'SEARCH PULSE');setText('chart-value',learning?`${learner?.episodes||0} episodes`:`${search?.cursor||0} steps`);$('chart-key').innerHTML=learning?'<i></i> Episode reward':'<i></i> Explored <i></i> Frontier';if(data.length<2){x.strokeStyle='#668a7930';x.lineWidth=1;x.beginPath();x.moveTo(0,h-12);x.lineTo(w,h-12);x.stroke();return;}const all=data.concat(second),min=Math.min(0,...all),max=Math.max(1,...all),span=max-min||1;const line=(values,color,fill)=>{x.beginPath();values.forEach((v,i)=>{const px=i/(values.length-1)*w,py=h-10-(v-min)/span*(h-20);i?x.lineTo(px,py):x.moveTo(px,py);});x.strokeStyle=color;x.lineWidth=2;x.stroke();if(fill){x.lineTo(w,h);x.lineTo(0,h);x.closePath();const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#9ce7c61f');g.addColorStop(1,'#9ce7c600');x.fillStyle=g;x.fill();}};line(data,'#9ce7c6',true);if(second.length)line(second,'#d5b982',false);}
   function makeLearner(){learner=new E.QLearner(grid,{alpha:Number($('alpha').value),gamma:Number($('gamma').value),epsilon:Number($('epsilon').value),decay:Number($('decay').value),maxSteps:Number($('max-steps').value),diagonal:$('diagonal').checked});policyResult=null;refreshLayer();return learner;}
   function toggleTraining(){if(training){training=false;setState('Paused');log('Agent training paused.');}else{validateLearning();if(!learner)makeLearner();if(learner.episodes>=Number($('episodes').value)){makeLearner();}training=true;playing=false;city?.setPath(null);setState('Learning');log(`Q-learning started · target ${$('episodes').value} episodes.`);message('Learning through the city. Each journey makes the next decision a little wiser.');closeDrawers();}setRunButton();}
@@ -194,7 +271,7 @@
   function showModal(title,html,wide=false){globalThis.MetroSelect?.closeAll();comparisonToken++;playing=training=false;setRunButton();if(search&&!search.done)setState('Paused');lastFocus=document.activeElement;setText('modal-title',title);$('modal-content').innerHTML=html;$('modal').style.width=wide?'min(900px, calc(100vw - 32px))':'';if(!$('modal').open)$('modal').showModal();closeDrawers();globalThis.MetroSelect?.init($('modal'));}
   function closeModal(){globalThis.MetroSelect?.closeAll();comparisonToken++;$('modal').close();lastFocus?.focus();}
   function showExport(){showModal('Take your work with you.',`<p>Save a reproducible city, analyze experiment results, or keep a record of the decisions along the way.</p><div class="modal-grid"><button class="action-card" data-action="export-json">${icon('city')}<strong>City layout</strong><small>Terrain, elevation, endpoints, and generation seed. Ready to reopen.</small><span class="filetype">JSON · FULL WORKSPACE</span></button><button class="action-card" data-action="export-csv">${icon('chart')}<strong>Experiment results</strong><small>Explored nodes, route cost, length, and execution time.</small><span class="filetype">CSV · SPREADSHEET READY</span></button><button class="action-card" data-action="export-log">${icon('clock')}<strong>Simulation journal</strong><small>A timestamped record of this session's experiments.</small><span class="filetype">TXT · ACTIVITY LOG</span></button></div>`);}
-  function showMaps(){const maps=[['empty','Blank canvas','Start with open streets'],['downtown','Downtown','Clustered city blocks'],['manhattan','Manhattan','An ordered street network'],['recursive','Recursive maze','A winding, carved labyrinth'],['corridor','Corridor','Long connected passageways'],['spiral','Spiral','A route that winds inward'],['rooms','Rooms','Connected open quarters'],['cross','Crossroads','Divided urban sectors'],['random','Random city','A seeded urban scatter'],['snake','Serpentine','Switchbacks and long streets'],['grid','City grid','Regular blocks and avenues'],['terrain','Highlands','Elevation and weighted ground']];showModal('A different kind of city.',`<p>Every world uses your grid size and seed. Regenerate a preset to make your experiments reproducible.</p><div class="map-choice-grid">${maps.map(([key,name,desc])=>`<button class="map-choice" data-map="${key}"><b>${name}</b><small>${desc}</small></button>`).join('')}</div>`);}
+  function showMaps(){const maps=[['empty','Blank canvas','Start with open streets'],['downtown','Downtown','Clustered city blocks'],['rush-hour','Downtown rush hour','Compare clear streets and peak queues'],['manhattan','Manhattan','An ordered street network'],['recursive','Recursive maze','A winding, carved labyrinth'],['corridor','Corridor','Long connected passageways'],['spiral','Spiral','A route that winds inward'],['rooms','Rooms','Connected open quarters'],['cross','Crossroads','Divided urban sectors'],['random','Random city','A seeded urban scatter'],['snake','Serpentine','Switchbacks and long streets'],['grid','City grid','Regular blocks and avenues'],['terrain','Highlands','Elevation and weighted ground']];showModal('A different kind of city.',`<p>Every world uses your grid size and seed. Regenerate a preset to make your experiments reproducible.</p><div class="map-choice-grid">${maps.map(([key,name,desc])=>`<button class="map-choice" data-map="${key}"><b>${name}</b><small>${desc}</small></button>`).join('')}</div>`);}
   function showHelp(){const keys=[['Space','Run / pause search or training'],['S','Advance one search step'],['B','Step backward through history'],['F','Advance history / search'],['R','Reset the current path'],['X','Compare all nine algorithms'],['T','Switch to agent learning'],['G','Hide / show map controls'],['E','Open / close Free Build'],['P','Draw a street in Free Build'],['Ctrl+Z / Ctrl+Y','Undo / redo a build stroke'],['V','Orbit the city'],['1–4','Building · origin · goal · erase'],['5–7','Highway · traffic · mud'],['8 / 9','Raise / lower ground'],['Shift + draw','Temporarily erase'],['C','Choose a blank city'],['Esc','Close a dialog or drawer']];showModal('Make yourself at home.',`<p>Drag to orbit. Pinch or scroll to zoom; use two fingers or right-drag to pan. In Free Build, choose Navigate to move around, then Road or Building to draw. The minimap gives you a different perspective.</p><div class="shortcut-grid">${keys.map(([k,d])=>`<div class="shortcut-row"><span>${d}</span><kbd>${k}</kbd></div>`).join('')}</div>`);}
   function showLayers(){showModal('Read the city differently.',`<p>Choose what the ground reveals. Your architecture and journey remain in view.</p><div class="modal-grid">${[['base','city','Architecture','Clean streets and a detailed city.'],['search','route','Search activity','Explored cells and the active frontier.'],['cost','terrain','Terrain costs','Highway 0.5× · traffic 3× · mud 10×.']].map(([key,ic,title,desc])=>`<button class="action-card" data-layer="${key}">${icon(ic)}<strong>${title}${layer===key?' ✓':''}</strong><small>${desc}</small></button>`).join('')}</div><p style="margin:20px 0 0">The Learning tab offers Q-value heatmaps and policy arrows after training.</p>`);}
   function showWorkspaceMenu(){showModal('Your city workspace.',`<div class="modal-grid">${[['freebuild','road','Free Build','Draw roads, place buildings and expand the canvas.'],['simulation','route','Simulation','Algorithms, terrain and city generation.'],['learning','brain','Learning','Train an agent and explore its policy.'],['layers','layers','Map layers','Architecture, terrain costs and search activity.'],['display','settings','Display','Lighting, motion and rendering quality.'],['focus','focus','Focus on the city','Hide the interface. Press G or Escape to return.'],['help','help','Help & shortcuts','City navigation and keyboard controls.']].map(([key,ic,title,desc])=>`<button class="action-card" data-workspace="${key}">${icon(ic)}<strong>${title}</strong><small>${desc}</small></button>`).join('')}</div>`);}
@@ -326,6 +403,8 @@
       refreshLayer();resize();compassAngle=null;compassLabel='';updateCompass();$('scene-loading').hidden=true;$('scene-error').hidden=true;
     }catch(error){$('scene-loading').hidden=true;$('scene-error').hidden=false;setText('scene-error-text',error.message?.includes('WebGL')?'Enable hardware acceleration in your browser, then try again.':error.message||'The 3D engine could not start.');log('3D rendering unavailable: '+error.message,'warn');}
   }
+  $('rush-hour-phase').onchange = event => changeRushHourPhase(event.target.value);
+  new ResizeObserver(positionRushHourTools).observe($('map-environment'));
   $('retry-scene').onclick=()=>{city?.destroy();city=null;initScene();};$('city-canvas').addEventListener('webglcontextlost',e=>{e.preventDefault();playing=training=false;setRunButton();$('scene-error').hidden=false;setText('scene-error-text','The graphics context was interrupted. Try again to rebuild the city.');});
   new ResizeObserver(resize).observe($('viewport'));addEventListener('resize',()=>{syncViewportHeight();resize();syncDrawers();});globalThis.visualViewport?.addEventListener('resize',()=>{syncViewportHeight();resize();});document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=training=false;setRunButton();if(search&&!search.done)setState('Paused');}});
   function frame(time){requestAnimationFrame(frame);const dt=Math.min(200,time-lastFrame||16);lastFrame=time;
@@ -335,5 +414,6 @@
     if(time-lastUI>180){lastUI=time;setText('fps',(city?.fps||0)+' FPS');if(training)renderLearning();}
   }
   syncViewportHeight();syncGridInfo();updateAlgorithm();syncDrawers();renderStats();drawMinimap();drawPulse();log('City Studio ready · downtown district · seed 2084.');initScene();globalThis.MetroSelect?.init();requestAnimationFrame(frame);
+  if (rushHour.isPhase(requestedPhase)) generate(rushHour.preset, false, requestedPhase);
   globalThis.MetroApp={get grid(){return grid;},get search(){return search;},get learner(){return learner;},get city(){return city;},get state(){return {playing,training,learning,tool,preset,layer,editing,brushSize};},generate,importCity,compare,flushEdits,paintWorld,startFreeBuild,newFreeCanvas,finishBuildStroke};
 })();

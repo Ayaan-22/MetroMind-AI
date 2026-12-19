@@ -184,6 +184,7 @@
           <div class="sb-section" id="sec-mazes">
             <div class="sb-label sec-label">Maze Templates</div>
             <div class="maze-grid">
+              <button class="maze-btn" id="loadRushHour">Downtown rush hour</button>
               <button class="maze-btn" data-type="empty">Empty</button>
               <button class="maze-btn" data-type="maze1">Corridor</button>
               <button class="maze-btn" data-type="spiral">Spiral</button>
@@ -370,6 +371,15 @@
           <button class="tool-btn terrain-mud" id="toolMud" title="Mud / Rough terrain — 10× cost (7)" aria-pressed="false">🌿 Mud</button>
           <div class="toolbar-sep" role="separator"></div>
           <button class="tool-btn" id="btnCompareAll" title="Compare all algorithms (X)">⚡ Compare All</button>
+        </div>
+        <div class="rush-hour-controls" id="rushHourControls" hidden>
+          <label for="rushHourPhase">Downtown traffic</label>
+          <select id="rushHourPhase">
+            <option value="clear">15:45 · Clear</option>
+            <option value="building">16:30 · Building</option>
+            <option value="peak">17:15 · Peak</option>
+          </select>
+          <div class="rush-hour-readout"><span id="rushHourDescription"></span><output id="rushHourResult" aria-live="polite"></output></div>
         </div>
         <div class="grid-container">
           <!-- Empty state overlay -->

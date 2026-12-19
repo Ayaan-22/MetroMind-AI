@@ -35,7 +35,7 @@
   .map-first .map-tools, .map-first .map-tools.expanded { display: flex; flex-direction: column; width: 54px; padding: 4px; gap: 2px; overflow-y: auto; overflow-x: hidden; }
   .map-first .map-tools .map-tool, .map-first .map-tools.expanded .map-tool { width: 44px; height: 44px; min-height: 44px; }
   .map-first .map-tools .map-tool:after { display: none; }
-  .map-first .terrain-palette { left: calc(var(--map-edge) + 62px); max-height: calc(100% - var(--tool-top) - var(--tool-bottom)); width: min(300px, calc(100% - var(--map-edge) * 2 - 62px)); }
+  .map-first .terrain-palette { left: calc(var(--map-edge) + 62px); max-height: calc(100% - var(--placed-tool-top) - var(--tool-bottom)); width: min(300px, calc(100% - var(--map-edge) * 2 - 62px)); }
   .map-first .terrain-heading .icon-button { width: 44px; height: 44px; flex: none; }
   .map-first .terrain-palette .terrain-tool { min-height: 60px; }
   .map-first .terrain-tool-grid { grid-template-columns: minmax(0, 1fr); }
@@ -223,3 +223,14 @@
 }
 
 @media (max-width: 570px) and (max-height: 700px) { .map-first #compass.north-indicator { display: none; } }
+
+@media (max-width: 570px), (max-width: 1024px) and (max-height: 500px) {
+  .map-first:not(.controls-open, .insights-open, .immersive) #viewport > .map-environment:not([hidden]):has(.rush-hour-controls:not([hidden])) {
+    display: block;
+    left: var(--mobile-left);
+    width: min(270px, calc(100% - var(--mobile-left) - var(--mobile-right) - 66px));
+  }
+  .map-first #viewport > .map-environment:has(.rush-hour-controls:not([hidden])) :is(.environment-primary, .command-switches) { display: none; }
+  .map-first #viewport > .map-environment .rush-hour-controls { margin: 0; padding: 0; border: 0; }
+  .map-first #viewport > .map-environment .rush-hour-controls .metro-select-trigger { min-height: 44px; }
+}

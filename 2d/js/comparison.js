@@ -11,10 +11,11 @@ export function runComparison({ grid, terrain, start, goal, allowDiagonals, weig
   return Object.entries(ALGORITHM_NAMES).map(([algo, name]) => {
     const copy = grid.map(row => row.map(v => v === WALL ? WALL : EMPTY));
     const costs = terrain.map(row => [...row]);
+    costs.trafficPhase = terrain.trafficPhase;
     copy[start.r][start.c] = START;
     copy[goal.r][goal.c] = GOAL;
     const state = initSearch(algo, { ...start }, { ...goal }, copy, costs, allowDiagonals, weight);
-    const skipped = algo === 'jps' && allowDiagonals;
+    const skipped = algo === 'jps' && allowDiagonals && !terrain.trafficPhase;
     let steps = 0;
     while (!skipped && !state.done && steps++ < rows * cols * 20) {
       searchStep(state, grid, costs, cols, rows, allowDiagonals, goal, start, weight,

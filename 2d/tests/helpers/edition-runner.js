@@ -109,4 +109,25 @@ click('rlPolicyBtn');
 await capture('rl policy');
 click('rlResetBtn');
 assert.equal(String(h.byId('rlQTableSize').textContent), '0');
+click('loadRushHour');
+const phase = h.byId('rushHourPhase');
+const eta = h.byId('rushHourResult');
+assert.equal(h.byId('rushHourControls').hidden, false);
+assert.equal(eta.textContent, '1.73 km · ETA 2 min 18 s');
+await capture('Downtown clear');
+for (const [value, expected] of [
+  ['building', '1.73 km · ETA 3 min 01 s'],
+  ['peak', '2.33 km · ETA 4 min 07 s'],
+  ['clear', '1.73 km · ETA 2 min 18 s']
+]) {
+  phase.value = value;
+  phase.dispatch('change');
+  assert.equal(eta.textContent, expected);
+  await capture('Downtown ' + value);
+  const map = JSON.parse(await h.blobs.at(-1).text());
+  assert.equal(map.trafficPhase, value);
+  assert.equal(map.preset, 'rush-hour');
+}
+window.loadMaze('empty');
+assert.equal(h.byId('rushHourControls').hidden, true);
 console.log(JSON.stringify(trace));

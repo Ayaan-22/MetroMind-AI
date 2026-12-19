@@ -23,6 +23,12 @@ MetroMind is a browser simulator for pathfinding and reinforcement learning. Rep
 
 Both editions share the dashboard’s dark mint theme, skyline mark, and typography. Grid Lab also offers a light theme.
 
+### Downtown rush hour
+
+Use **Downtown traffic** on the dashboard to compare **Clear**, **Building**, and **Peak**. The two previews replay the same trip. **Open Grid Lab** and **Open City Studio** carry the selected phase into the editable simulator, where changing the phase recalculates the route. You can also load **Downtown rush hour** from Grid Lab’s **Tools** or City Studio’s **Maps**.
+
+Central Avenue has a 50 km/h speed limit and two signalized intersections. Side streets are modeled at 30 km/h. The scenario uses 75 m blocks and adds estimated signal and queue delays to the travel cost. At peak, A* finds a longer route that arrives sooner than staying on the avenue under the same traffic conditions. Amber marks show the queue approaches. The times are simulated snapshots.
+
 <details>
 <summary><strong>Recorded demo · 2D Grid Lab</strong></summary>
 
@@ -71,6 +77,8 @@ Open the [landing dashboard](http://localhost:8000/), [2D Grid Lab source](http:
 ## Develop and rebuild
 
 Edit [theme.css](theme.css) at the repository root to change the shared palette, typography, or skyline mark. Each simulator build copies it into its own CSS folder and embeds it in the standalone HTML. Rebuild both editions after a shared theme change.
+
+Edit [rush-hour.js](3d/js/rush-hour.js) to change the Downtown street plan or delay model. The dashboard and City Studio load it directly. Grid Lab’s build copies it into the 2D source tree and bundles it into the offline edition.
 
 Run the City Studio build and tests from the repository root.
 

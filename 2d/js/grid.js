@@ -1,6 +1,6 @@
 import { 
   getColors, EMPTY, WALL, START, GOAL, CLOSED, OPEN, PATH, 
-  HIGHWAY, TRAFFIC, MUD, CELL_MIN, CELL_MAX 
+  HIGHWAY, TRAFFIC, MUD, CELL_MIN, CELL_MAX, RushHour
 } from './config.js';
 import { heuristic as heuristicFunc } from './pathfinding/heuristics.js';
 
@@ -73,6 +73,19 @@ export function initGrid() {
   goalNode = { r: Math.max(0, ROWS - 4), c: Math.max(0, COLS - 4) };
   grid[startNode.r][startNode.c] = START;
   grid[goalNode.r][goalNode.c] = GOAL;
+}
+
+export function initRushHour(phase) {
+  setGridDims(RushHour.size, RushHour.size);
+  initGrid();
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) grid[r][c] = RushHour.isStreet(r, c) ? EMPTY : WALL;
+  }
+  startNode = { ...RushHour.start };
+  goalNode = { ...RushHour.goal };
+  grid[startNode.r][startNode.c] = START;
+  grid[goalNode.r][goalNode.c] = GOAL;
+  terrainGrid.trafficPhase = phase;
 }
 
 export function syncRippleCanvas() {
@@ -248,6 +261,13 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
   const showCost = document.getElementById("showCost")?.checked || (searchState && !searchState.done);
   const isDarkMode = document.documentElement.getAttribute("data-theme") !== "light";
   const fogActive = searchState && !searchState.done;
+  const trafficPhase = terrainGrid.trafficPhase;
+  if (trafficPhase && isDarkMode) {
+    C[EMPTY] = RushHour.colors.asphalt;
+    C[WALL] = '#55514b';
+    C.wallStroke = '#403c38';
+    C[GOAL] = RushHour.colors.closure;
+  }
 
   function drawTerrain(r, c, x, y) {
     const t = terrainGrid[r] && terrainGrid[r][c];
@@ -378,6 +398,14 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("G", x + CELL / 2, y + CELL / 2 + 1);
+      }
+      if (trafficPhase && s !== WALL) {
+        const queue = RushHour.queueAt(r, c, trafficPhase);
+        if (queue || RushHour.isSignal(r, c)) {
+          ctx.fillStyle = queue ? RushHour.colors.delay : RushHour.colors.streetlight;
+          const width = Math.max(2, CELL * (queue || 2) / 8);
+          ctx.fillRect(x + (CELL - width) / 2, y + CELL * .76, width, Math.max(2, CELL * .13));
+        }
       }
     }
   }

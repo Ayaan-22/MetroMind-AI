@@ -284,6 +284,8 @@ svg {
 .legend .legend-route::before { width: 13px; height: 3px; background: var(--mint); }
 .legend-visited::before { background: var(--visited); }
 .legend-frontier::before { background: var(--amber); }
+.legend .legend-delay::before { width: 13px; height: 3px; background: var(--amber); }
+.route-controls .rush-hour-controls { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--line); }
 
 .demo-actions { display: flex; align-items: center; gap: 7px; }
 .algorithm-select { display: block; position: relative; width: 190px; min-width: 0; }

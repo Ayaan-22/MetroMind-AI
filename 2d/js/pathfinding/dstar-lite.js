@@ -1,4 +1,4 @@
-import { EMPTY, WALL, START, GOAL, OPEN, CLOSED, TERRAIN_COST } from '../config.js';
+import { EMPTY, WALL, START, GOAL, OPEN, CLOSED, TERRAIN_COST, terrainCostAt } from '../config.js';
 
 const less = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 const equal = (a, b) => a === b || Math.abs(a - b) < 1e-9;
@@ -117,7 +117,7 @@ export class DStarLite {
     if (this.gr[from.r][from.c] === WALL || this.gr[to.r][to.c] === WALL) return Infinity;
     // Match the existing grid: terrain is charged on entry, diagonal corner crossing is allowed.
     const distance = from.r !== to.r && from.c !== to.c ? Math.SQRT2 : 1;
-    return distance * (TERRAIN_COST[this.terrainGrid[to.r]?.[to.c]] || 1);
+    return distance * terrainCostAt(this.terrainGrid, to.r, to.c);
   }
 
   paint(node, value) {
