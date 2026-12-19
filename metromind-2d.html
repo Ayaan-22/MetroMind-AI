@@ -22,7 +22,7 @@
     <meta name="twitter:title" content="MetroMind AI 2D Grid Lab: Interactive Pathfinding Simulator" />
     <meta name="twitter:description" content="Explore MetroMind AI 2D Grid Lab, a pathfinding tool to compare search algorithms, edit weighted terrain, and test dynamic route replanning in your browser." />
     <meta name="twitter:image" content="https://ayaan-22.github.io/MetroMind-AI/og-image.png" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23F1F5FA'/><path fill='%232457A5' d='M6 20h5v8H6zm8-9h5v15h-5zm8 3h5v10h-5z'/></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2032%2032%27%3E%3Crect%20width=%2732%27%20height=%2732%27%20rx=%276%27%20fill=%27%23F1F5FA%27/%3E%3Cpath%20fill=%27%232457A5%27%20d=%27M6%2020h5v8H6zm8-9h5v15h-5zm8%203h5v10h-5z%27/%3E%3C/svg%3E">
     <script>
 /* Shared appearance presets for all three MetroMind entry points. */
 (() => {
@@ -3174,7 +3174,7 @@ body.fullscreen .statusbar {
             <div class="rl-stat-row"><span>Avg (last 50)</span><span class="rl-stat-val" id="rlAvgRewardVal">—</span></div>
             <div class="rl-stat-row"><span>Best Path</span><span class="rl-stat-val" id="rlBestPathLen">—</span></div>
             <div class="rl-stat-row"><span>Q-table size</span><span class="rl-stat-val" id="rlQTableSize">0</span></div>
-            <div class="rl-convergence" aria-label="Reward convergence chart">
+            <div class="rl-convergence" role="img" aria-label="Reward convergence chart">
               <canvas id="rlConvergenceChart"></canvas>
               <div class="rl-conv-label">REWARD / EPISODE</div>
             </div>
