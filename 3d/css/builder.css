@@ -1,30 +1,30 @@
 /* Free Build is a contained floating tool dock, with every choice in view. */
 .map-first .scene-heading { display: contents; }
-.map-first .map-identity { display: flex; align-items: center; gap: 9px; min-width: 0; margin-left: 10px; padding-left: 16px; border-left: 1px solid #89b79c35; }
-.map-identity > span:first-child { color: #93ad9f; font-size: 12px; }
-.map-first .map-identity h1 { min-width: 0; max-width: 230px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d4e5db; font: 500 13px/1.4 var(--sans); letter-spacing: 0; }
-.free-building #city-canvas:focus-visible { outline: 2px solid #9ce7c657; outline-offset: -3px; }
+.map-first .map-identity { display: flex; align-items: center; gap: 9px; min-width: 0; margin-left: 10px; padding-left: 16px; border-left: 1px solid color-mix(in srgb, var(--mm-tone-65) 20.78%, transparent); }
+.map-identity > span:first-child { color: var(--mm-tone-65); font-size: 12px; }
+.map-first .map-identity h1 { min-width: 0; max-width: 230px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mm-tone-90); font: 500 13px/1.4 var(--sans); letter-spacing: 0; }
+.free-building #city-canvas:focus-visible { outline: 2px solid color-mix(in srgb, var(--mm-accent) 34.12%, transparent); outline-offset: -3px; }
 .builder-workspace { position: absolute; top: var(--command-top,86px); left: var(--map-edge,20px); right: auto; width: max-content; max-width: calc(100% - 455px); z-index: 18; pointer-events: none; }
-.builder-toolbar { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; width: max-content; max-width: 100%; min-height: 50px; height: auto; padding: 8px 10px; overflow: visible; background: #14261ef5; border: 1px solid #87c5a179; border-radius: 11px; box-shadow: 0 8px 30px #0005; backdrop-filter: blur(22px); pointer-events: auto; }
-.builder-mode { display: flex; align-items: center; flex: none; gap: 6px; padding: 0 4px; color: #b9efd1; font: 500 11px/1.4 var(--mono); letter-spacing: .5px; white-space: nowrap; }
-.builder-mode > i { width: 5px; height: 5px; background: #a0eac4; border-radius: 50%; }
+.builder-toolbar { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; width: max-content; max-width: 100%; min-height: 50px; height: auto; padding: 8px 10px; overflow: visible; background: color-mix(in srgb, var(--mm-surface) 96.08%, transparent); border: 1px solid color-mix(in srgb, var(--mm-tint-85) 47.45%, transparent); border-radius: 11px; box-shadow: 0 8px 30px #0005; backdrop-filter: blur(22px); pointer-events: auto; }
+.builder-mode { display: flex; align-items: center; flex: none; gap: 6px; padding: 0 4px; color: var(--mm-tint-100); font: 500 11px/1.4 var(--mono); letter-spacing: .5px; white-space: nowrap; }
+.builder-mode > i { width: 5px; height: 5px; background: var(--mm-tint-100); border-radius: 50%; }
 .builder-tools, .builder-history, .builder-options { display: flex; align-items: center; flex: none; gap: 4px; }
-.builder-tools, .builder-options, .builder-history { padding-right: 8px; border-right: 1px solid #89b79c36; }
+.builder-tools, .builder-options, .builder-history { padding-right: 8px; border-right: 1px solid color-mix(in srgb, var(--mm-tone-65) 21.18%, transparent); }
 .builder-toolbar .button { flex: none; min-height: 34px; height: 34px; padding: 5px 8px; gap: 5px; font-size: 12px; white-space: nowrap; }
 .builder-toolbar .icon-button { flex: none; width: 28px; height: 34px; border-radius: 6px; }
 .builder-toolbar svg { width: 14px; height: 14px; }
-.builder-tools .button { background: transparent; color: #c4ddce; border-color: transparent; }
-.builder-tools .button.active, .builder-tools .icon-button.active { background: #8bdfb226; border-color: #96dcaf77; color: #dff8e9; }
+.builder-tools .button { background: transparent; color: var(--mm-tone-85); border-color: transparent; }
+.builder-tools .button.active, .builder-tools .icon-button.active { background: color-mix(in srgb, var(--mm-tint-90) 14.9%, transparent); border-color: color-mix(in srgb, var(--mm-tint-95) 46.67%, transparent); color: var(--mm-tone-100); }
 .builder-options { gap: 10px; }
-.builder-options > label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex: none; min-width: 0; color: #acc8b8; font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.builder-options > label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex: none; min-width: 0; color: var(--mm-tone-75); font-size: 12px; line-height: 1.4; white-space: nowrap; }
 .builder-options .metro-select { display: block; flex: none; width: 154px; min-width: 0; margin: 0; }
 .builder-options .metro-select-trigger { height: 34px; min-height: 34px; font-size: 12px; padding: 0 9px; }
-.builder-guides { display: inline-flex; flex: none; align-items: center; gap: 6px; color: #c2dccc; font-size: 12px; white-space: nowrap; cursor: pointer; }
-.builder-guides input { width: 14px; height: 14px; margin: 0; accent-color: var(--mint); }
-.builder-toolbar #build-area { display: none; color: #a0bfae; font: 11px/1.4 var(--mono); white-space: nowrap; }
-.builder-toolbar #build-blank { background: #1a3024; border-color: #769a8357; }
-.builder-toolbar .builder-done { position: static; color: #163e29; background: #a0e8c1; border-color: #baf0d2; box-shadow: none; }
-.builder-toolbar .builder-done:hover { background: #bcf4d4; }
+.builder-guides { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--mm-tone-85); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.builder-guides input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+.builder-toolbar #build-area { display: none; color: var(--mm-tone-70); font: 11px/1.4 var(--mono); white-space: nowrap; }
+.builder-toolbar #build-blank { background: var(--mm-tone-10); border-color: color-mix(in srgb, var(--mm-tone-55) 34.12%, transparent); }
+.builder-toolbar .builder-done { position: static; color: var(--mm-tone-10); background: var(--mm-tint-100); border-color: var(--mm-tint-100); box-shadow: none; }
+.builder-toolbar .builder-done:hover { background: var(--mm-tint-100); }
 .builder-toolbar .button:focus-visible, .builder-toolbar .icon-button:focus-visible, .builder-toolbar .metro-select-trigger:focus-visible { outline-offset: 2px; }
 .builder-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; margin: -1px; clip-path: inset(50%); white-space: nowrap; }
 .builder-workspace[hidden], .free-building .map-tools, .free-building .terrain-palette, .free-building .environment-section, .free-building .map-summary { display: none !important; }

@@ -1,27 +1,142 @@
 /* Edit the repository-root theme.css. Each edition build copies it to its local CSS folder. */
 :root {
-  --mm-bg: #101617;
-  --mm-surface: #151c1e;
-  --mm-panel: #141e1c;
-  --mm-toolbar: #182320;
-  --mm-popover: #172722;
-  --mm-raised: #1c2426;
-  --mm-surface-hover: #222c2e;
-  --mm-control: #202e29;
-  --mm-control-hover: #273e34;
-  --mm-line: #2a3335;
-  --mm-panel-line: #35443f;
-  --mm-control-line: #485a52;
-  --mm-text: #e7ece8;
-  --mm-muted: #9aa9a4;
-  --mm-mint: #9ce7c6;
-  --mm-mint-hover: #baf2d6;
-  --mm-ink: #102b20;
-  --mm-blue: #85b5c3;
-  --mm-amber: #d5b982;
-  --mm-visited: #4d9483;
+  --mm-bg: #f1f5fa;
+  --mm-surface: #ffffff;
+  --mm-panel: #f9fafa;
+  --mm-toolbar: #f5f6f7;
+  --mm-popover: #eeeff1;
+  --mm-raised: #f1f2f3;
+  --mm-surface-hover: #eaebee;
+  --mm-control: #eeeff1;
+  --mm-control-hover: #dce4f1;
+  --mm-line: #e2e4e7;
+  --mm-panel-line: #d2d6db;
+  --mm-control-line: #acbfdd;
+  --mm-text: #203049;
+  --mm-muted: #53647a;
+  --mm-accent: #2457a5;
+  --mm-accent-hover: #204888;
+  --mm-ink: #ffffff;
+  --mm-blue: #3d6d95;
+  --mm-amber: #9c5c19;
+  --mm-visited: #90afd5;
+  --mm-danger: #a93c38;
+  --mm-accent-rgb: 36, 87, 165;
+  --mm-blue-rgb: 61, 109, 149;
+  --mm-amber-rgb: 156, 92, 25;
+  --mm-danger-rgb: 169, 60, 56;
+  --mm-map-bg: #f1f5fa;
+  --mm-map-wall: #babfc7;
+  --mm-tint-35: color-mix(in srgb, var(--mm-bg) 65%, var(--mm-accent));
+  --mm-tint-40: color-mix(in srgb, var(--mm-bg) 60%, var(--mm-accent));
+  --mm-tint-70: color-mix(in srgb, var(--mm-bg) 30%, var(--mm-accent));
+  --mm-tint-80: color-mix(in srgb, var(--mm-bg) 20%, var(--mm-accent));
+  --mm-tint-85: color-mix(in srgb, var(--mm-bg) 15%, var(--mm-accent));
+  --mm-tint-90: color-mix(in srgb, var(--mm-bg) 10%, var(--mm-accent));
+  --mm-tint-95: color-mix(in srgb, var(--mm-bg) 5%, var(--mm-accent));
+  --mm-tint-100: color-mix(in srgb, var(--mm-bg) 0%, var(--mm-accent));
+  --mm-tone-5: color-mix(in srgb, var(--mm-bg) 95%, var(--mm-text));
+  --mm-tone-10: color-mix(in srgb, var(--mm-bg) 90%, var(--mm-text));
+  --mm-tone-15: color-mix(in srgb, var(--mm-bg) 85%, var(--mm-text));
+  --mm-tone-20: color-mix(in srgb, var(--mm-bg) 80%, var(--mm-text));
+  --mm-tone-25: color-mix(in srgb, var(--mm-bg) 75%, var(--mm-text));
+  --mm-tone-30: color-mix(in srgb, var(--mm-bg) 70%, var(--mm-text));
+  --mm-tone-35: color-mix(in srgb, var(--mm-bg) 65%, var(--mm-text));
+  --mm-tone-40: color-mix(in srgb, var(--mm-bg) 60%, var(--mm-text));
+  --mm-tone-45: color-mix(in srgb, var(--mm-bg) 55%, var(--mm-text));
+  --mm-tone-50: color-mix(in srgb, var(--mm-bg) 50%, var(--mm-text));
+  --mm-tone-55: color-mix(in srgb, var(--mm-bg) 45%, var(--mm-text));
+  --mm-tone-60: color-mix(in srgb, var(--mm-bg) 40%, var(--mm-text));
+  --mm-tone-65: color-mix(in srgb, var(--mm-bg) 35%, var(--mm-text));
+  --mm-tone-70: color-mix(in srgb, var(--mm-bg) 30%, var(--mm-text));
+  --mm-tone-75: color-mix(in srgb, var(--mm-bg) 25%, var(--mm-text));
+  --mm-tone-80: color-mix(in srgb, var(--mm-bg) 20%, var(--mm-text));
+  --mm-tone-85: color-mix(in srgb, var(--mm-bg) 15%, var(--mm-text));
+  --mm-tone-90: color-mix(in srgb, var(--mm-bg) 10%, var(--mm-text));
+  --mm-tone-95: color-mix(in srgb, var(--mm-bg) 5%, var(--mm-text));
+  --mm-tone-100: color-mix(in srgb, var(--mm-bg) 0%, var(--mm-text));
   --mm-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
   --mm-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+html[data-theme-mode="light"] { color-scheme: light; }
+html[data-theme-mode="dark"] { color-scheme: dark; }
+
+.mm-theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 7px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--mm-control-line);
+  border-radius: 7px;
+  background: var(--mm-raised);
+  color: var(--mm-text);
+  font: 600 12px/1 var(--mm-sans);
+  cursor: pointer;
+}
+.mm-theme-trigger svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mm-theme-trigger:hover { background: var(--mm-control-hover); border-color: var(--mm-accent); }
+.mm-theme-trigger:focus-visible, .mm-theme-dialog button:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+
+dialog.mm-theme-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(698px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(88vh, 820px);
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid var(--mm-control-line);
+  border-radius: 16px;
+  background: var(--mm-surface);
+  color: var(--mm-text);
+  box-shadow: 0 22px 80px #0006;
+  font: 14px/1.5 var(--mm-sans);
+}
+dialog.mm-theme-dialog::backdrop { background: #080b1388; backdrop-filter: blur(6px); }
+.mm-theme-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 19px; }
+.mm-theme-header h2 { margin: 0 0 4px; font: 650 24px/1.1 var(--mm-sans); letter-spacing: -.5px; }
+.mm-theme-header p { margin: 0; color: var(--mm-muted); font-size: 12px; }
+.mm-theme-header strong { color: var(--mm-accent); font-weight: 600; }
+.mm-theme-dialog button { cursor: pointer; font: inherit; }
+.mm-theme-close { width: 33px; height: 33px; border: 1px solid var(--mm-line); border-radius: 7px; background: var(--mm-raised); color: var(--mm-text); font-size: 23px !important; line-height: 1 !important; }
+.mm-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.mm-theme-choice {
+  display: grid;
+  grid-template-rows: 56px auto auto;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+  padding: 8px;
+  border: 1px solid var(--mm-line);
+  border-radius: 10px;
+  background: var(--mm-panel);
+  color: var(--mm-text);
+}
+.mm-theme-choice:hover { border-color: var(--mm-accent); }
+.mm-theme-choice[aria-pressed="true"] { border-color: var(--mm-accent); box-shadow: 0 0 0 1px var(--mm-accent); }
+.mm-theme-name { font-size: 13px; font-weight: 650; padding-inline: 2px; }
+.mm-theme-choice small { color: var(--mm-muted); font-size: 11px; line-height: 1.35; padding: 0 2px 3px; }
+.mm-theme-sample { position: relative; display: grid; grid-template-columns: 24% 1fr; grid-template-rows: 9px 1fr; gap: 4px; padding: 6px; overflow: hidden; border-radius: 5px; background: var(--sample-bg); border: 1px solid color-mix(in srgb,var(--sample-text) 21%, var(--sample-bg)); }
+.mm-theme-sample i { grid-column: 1 / -1; background: var(--sample-panel); border-radius: 2px; }
+.mm-theme-sample b { background: var(--sample-panel); border-radius: 2px; }
+.mm-theme-sample b:last-of-type { background: repeating-linear-gradient(90deg, transparent 0 10px, color-mix(in srgb,var(--sample-accent) 13%, transparent) 10px 11px), repeating-linear-gradient(0deg, transparent 0 8px, color-mix(in srgb,var(--sample-accent) 13%, transparent) 8px 9px), var(--sample-panel); }
+.mm-theme-sample em { position: absolute; width: 30%; height: 13px; left: 46%; top: 48%; border-left: 2px solid var(--sample-accent); border-bottom: 2px solid var(--sample-accent); transform: skewY(-8deg); }
+.mm-theme-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--mm-line); }
+.mm-theme-system, .mm-theme-done { border: 1px solid var(--mm-control-line); border-radius: 7px; padding: 8px 12px; background: var(--mm-control); color: var(--mm-text); }
+.mm-theme-system[aria-pressed="true"] { border-color: var(--mm-accent); color: var(--mm-accent); }
+.mm-theme-done { background: var(--mm-accent); color: var(--mm-ink); border-color: var(--mm-accent); font-weight: 650 !important; }
+@media (max-width: 570px) {
+  .mm-theme-trigger { width: 39px; height: 39px; padding: 0; }
+  .mm-theme-trigger span { display: none; }
+  dialog.mm-theme-dialog { padding: 15px; }
+  .mm-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mm-theme-choice { grid-template-rows: 46px auto auto; }
 }
 
 .rush-hour-controls {
@@ -44,9 +159,12 @@
   color: inherit;
   font: inherit;
 }
-.rush-hour-controls select:focus-visible { outline: 2px solid var(--mm-mint); outline-offset: 2px; }
+.rush-hour-controls select:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+.rush-hour-controls select option { background: var(--mm-popover); color: var(--mm-text); }
+.rush-hour-controls .metro-select { flex: 0 0 auto; min-width: 150px; }
+.rush-hour-controls .metro-select-trigger { min-height: 34px; }
 .rush-hour-readout { display: grid; gap: 2px; color: var(--mm-muted); }
-.rush-hour-readout output { color: var(--mm-mint); font: 0.75rem/1.4 var(--mm-mono); }
+.rush-hour-readout output { color: var(--mm-accent); font: 0.75rem/1.4 var(--mm-mono); }
 .rush-hour-readout output:empty { display: none; }
 
 .mm-mark {
@@ -55,8 +173,12 @@
   flex: none;
   width: 24px;
   height: 26px;
-  color: var(--mm-mint);
+  color: var(--mm-accent);
   transform: skewY(-16deg);
+}
+
+.mm-wordmark {
+  color: var(--mm-accent);
 }
 
 .mm-mark i {

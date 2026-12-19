@@ -1,6 +1,6 @@
 # MetroMind AI
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-ayaan--22.github.io%2FMetroMind--AI-9ce7c6?style=for-the-badge&logo=github&logoColor=101617&labelColor=151c1e)](https://ayaan-22.github.io/MetroMind-AI/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-ayaan--22.github.io%2FMetroMind--AI-a7c7ff?style=for-the-badge&logo=github&logoColor=0b111c&labelColor=111a2a)](https://ayaan-22.github.io/MetroMind-AI/)
 [![CI / CD](https://img.shields.io/github/actions/workflow/status/Ayaan-22/MetroMind-AI/deploy.yml?branch=main&style=for-the-badge&label=Build%20%26%20Deploy&logo=githubactions)](https://github.com/Ayaan-22/MetroMind-AI/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -21,7 +21,7 @@ MetroMind is a browser simulator for pathfinding and reinforcement learning. Rep
 | **2D Grid Lab** | Draw walls and weighted terrain, step through search history, and compare routes and explored cells on a flat grid. | [Launch 2D](https://ayaan-22.github.io/MetroMind-AI/metromind-2d.html) | [metromind-2d.html](metromind-2d.html) | [Grid Lab guide](2d/README.md) |
 | **3D City Studio** | Orbit a procedural city, build streets and adjust elevation in **Free Build**, and inspect routes and live search metrics. | [Launch 3D](https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html) | [metromind-3d.html](metromind-3d.html) | [City Studio guide](3d/README.md) |
 
-Both editions share the dashboard’s dark mint theme, skyline mark, and typography. Grid Lab also offers a light theme.
+The dashboard and both editions share ten selectable appearances: Daylight (the default), Blue Hour, Graphite, OLED Black, Forest, Sunset, Aurora, Ocean, Paper, and Mist. Open **Theme** in the header to preview a palette, or follow your system appearance. The choice is remembered in browser storage and shared by the pages served from the same origin. City lighting remains a separate control.
 
 ### Downtown rush hour
 
@@ -76,7 +76,7 @@ Open the [landing dashboard](http://localhost:8000/), [2D Grid Lab source](http:
 
 ## Develop and rebuild
 
-Edit [theme.css](theme.css) at the repository root to change the shared palette, typography, or skyline mark. Each simulator build copies it into its own CSS folder and embeds it in the standalone HTML. Rebuild both editions after a shared theme change.
+Edit [theme.css](theme.css) and [theme.js](theme.js) at the repository root to change shared styles or appearance presets. Each simulator build copies the shared files into its source tree and embeds them in the standalone HTML. Rebuild both editions after a shared theme change.
 
 Edit [rush-hour.js](3d/js/rush-hour.js) to change the Downtown street plan or delay model. The dashboard and City Studio load it directly. Grid Lab’s build copies it into the 2D source tree and bundles it into the offline edition.
 

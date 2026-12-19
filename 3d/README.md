@@ -1,8 +1,8 @@
 # MetroMind AI — 3D City Studio
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%203D%20Studio-9ce7c6?style=for-the-badge&logo=github&logoColor=101617&labelColor=151c1e)](https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%203D%20Studio-a7c7ff?style=for-the-badge&logo=github&logoColor=0b111c&labelColor=111a2a)](https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html)
 
-City Studio is MetroMind’s 3D workspace for building procedural cities, comparing nine pathfinding algorithms, and training Q-learning agents. It shares the dashboard’s dark mint palette, skyline mark, and system fonts. See the [synchronized route preview](../index.html#editions) and [algorithm capabilities](../index.html#algorithms).
+City Studio is MetroMind’s 3D workspace for building procedural cities, comparing nine pathfinding algorithms, and training Q-learning agents. Use **Theme** in the header to switch among ten shared appearances, including light and dark palettes. The viewport, route overlays, and controls follow the selected theme, while the city retains its separate lighting controls. See the [synchronized route preview](../index.html#editions) and [algorithm capabilities](../index.html#algorithms).
 
 [Open Live 3D Studio](https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html) · [Offline City Studio](../metromind-3d.html) · [2D Grid Lab guide](../2d/README.md)
 
@@ -106,9 +106,9 @@ Compare algorithms against the same city, inspect live route/search statistics, 
 
 Open **Maps → Downtown rush hour** and switch phases in **Downtown traffic**. The map shows signal approaches in amber, and cars slow on queued blocks. The phase changes the route’s actual search costs and refreshes the distance and ETA. Traffic in this scenario comes from fixed simulated snapshots, so orbiting the scene or pausing vehicle animation does not change the estimate.
 
-City camera and lighting controls provide isometric, top-down and street views, day/dusk/night lighting, automatic orbit, traffic visibility, reduced motion and rendering quality. Focus mode hides the interface. The city is a procedural simulation; roads, traffic and buildings visualize the editable grid rather than live map or traffic data.
+City camera and lighting controls provide isometric, top-down and street views, daylight, blue-hour, and night lighting, automatic orbit, traffic visibility, reduced motion and rendering quality. Focus mode hides the interface. The city is a procedural simulation; roads, traffic and buildings visualize the editable grid rather than live map or traffic data.
 
-The route uses thick geometry and a larger moving beacon, drawn above buildings and overlays so the full searched path stays visible. **Display** includes **Q-value landscape** and **Floating particles** switches. Both start enabled. The landscape updates from the Q-learning agent's actual best legal-action value at each visited cell, independently of the heatmap and policy arrows. Column height follows the logarithmic magnitude of Q; mint means nonnegative and violet means negative. Heights are capped for readability, so they indicate value magnitude rather than a linear numeric scale. Unvisited, blocked and undeveloped cells have no columns. Resetting the agent, changing the map or leaving Learning clears the landscape.
+The route uses thick geometry and a larger moving beacon, drawn above buildings and overlays so the full searched path stays visible. **Display** includes **Q-value landscape** and **Floating particles** switches. Both start enabled. The landscape updates from the Q-learning agent's actual best legal-action value at each visited cell, independently of the heatmap and policy arrows. Column height follows the logarithmic magnitude of Q; amber means nonnegative and blue-violet means negative. Heights are capped for readability, so they indicate value magnitude rather than a linear numeric scale. Unvisited, blocked and undeveloped cells have no columns. Resetting the agent, changing the map or leaving Learning clears the landscape.
 
 Floating coloured lights drift above the district. Reduced motion keeps the particles and route beacon still and applies learned column heights without an animated transition. Display choices remain active when closing and reopening the panel or rebuilding the 3D scene during the current session.
 

@@ -32,12 +32,12 @@
 .map-first .map-tools .tool-expander {
   order: 1;
   margin-top: 4px;
-  border-top: 1px solid #89b79c35;
+  border-top: 1px solid color-mix(in srgb, var(--mm-tone-65) 20.78%, transparent);
 }
 
 .map-first .map-tools .tool-expander[aria-expanded="true"] {
-  background: #9ce7c624;
-  color: #d2f6df;
+  background: color-mix(in srgb, var(--mm-accent) 14.12%, transparent);
+  color: var(--mm-tone-95);
 }
 
 .map-first .map-tools .advanced-tool,
@@ -58,24 +58,24 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #5a8268 transparent;
+  scrollbar-color: var(--mm-tone-40) transparent;
   padding: 12px;
-  border: 1px solid #83b39470;
+  border: 1px solid color-mix(in srgb, var(--mm-tone-60) 43.92%, transparent);
   border-radius: 11px;
-  background: #14251ef5;
-  color: #d6e9dd;
+  background: color-mix(in srgb, var(--mm-surface) 96.08%, transparent);
+  color: var(--mm-text);
   box-shadow: 0 12px 36px #0005;
   backdrop-filter: blur(20px);
 }
 
 .terrain-palette[hidden] { display: none; }
-.terrain-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #83b39430; }
+.terrain-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--mm-tone-60) 18.82%, transparent); }
 .terrain-heading h2, .terrain-heading h3, .terrain-heading strong { margin: 0; font: 550 13px/1.5 var(--sans); letter-spacing: 0; }
-.terrain-heading .icon-button { width: 27px; height: 27px; color: #b4cfc0; border-radius: 5px; flex: none; }
-.terrain-heading .icon-button:hover { background: #a2e9bd18; color: #e4f8eb; }
+.terrain-heading .icon-button { width: 27px; height: 27px; color: var(--mm-tone-80); border-radius: 5px; flex: none; }
+.terrain-heading .icon-button:hover { background: color-mix(in srgb, var(--mm-tint-100) 9.41%, transparent); color: var(--mm-tone-100); }
 .terrain-heading .icon-button svg { width: 15px; height: 15px; }
 .terrain-section { margin-top: 12px; }
-.terrain-section h3, .terrain-section h4, .terrain-section-title { display: block; margin: 0 0 7px; font: 500 11px/1.5 var(--sans); letter-spacing: .35px; color: #a7c8b5; }
+.terrain-section h3, .terrain-section h4, .terrain-section-title { display: block; margin: 0 0 7px; font: 500 11px/1.5 var(--sans); letter-spacing: .35px; color: var(--mm-tone-75); }
 .terrain-tool-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
 
 .terrain-palette .terrain-tool {
@@ -90,23 +90,23 @@
   height: auto;
   min-height: 53px;
   padding: 8px;
-  border: 1px solid #87b79c27;
+  border: 1px solid color-mix(in srgb, var(--mm-tone-65) 15.29%, transparent);
   border-radius: 7px;
-  background: #102219;
-  color: #c8dfd1;
+  background: var(--mm-surface);
+  color: var(--mm-tone-85);
   text-align: left;
   cursor: pointer;
 }
 
-.terrain-palette .terrain-tool svg { width: 17px; height: 17px; color: #99bea8; }
+.terrain-palette .terrain-tool svg { width: 17px; height: 17px; color: var(--mm-tone-70); }
 .terrain-palette .tool-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .terrain-palette .tool-name { display: block; min-width: 0; font: 500 12px/1.4 var(--sans); overflow-wrap: break-word; }
-.terrain-palette .tool-cost { display: block; color: #9ebdac; font: 400 12px/1.4 var(--sans); }
+.terrain-palette .tool-cost { display: block; color: var(--mm-tone-70); font: 400 12px/1.4 var(--sans); }
 .terrain-palette .terrain-tool:after { display: none; }
-.terrain-palette .terrain-tool:hover { border-color: #8bceaa70; background: #254331; color: #effbf3; }
-.terrain-palette .terrain-tool.active, .terrain-palette .terrain-tool[aria-pressed="true"] { border-color: #9ce7c697; background: #2c503b; color: #e5f9ed; }
-.terrain-palette .terrain-tool.active svg, .terrain-palette .terrain-tool[aria-pressed="true"] svg { color: #b6f2cf; }
-.terrain-palette .terrain-tool:focus-visible { outline: 2px solid #b6efcd; outline-offset: 2px; }
+.terrain-palette .terrain-tool:hover { border-color: color-mix(in srgb, var(--mm-tint-85) 43.92%, transparent); background: var(--mm-tone-15); color: var(--mm-tone-100); }
+.terrain-palette .terrain-tool.active, .terrain-palette .terrain-tool[aria-pressed="true"] { border-color: color-mix(in srgb, var(--mm-accent) 59.22%, transparent); background: var(--mm-tone-20); color: var(--mm-tone-100); }
+.terrain-palette .terrain-tool.active svg, .terrain-palette .terrain-tool[aria-pressed="true"] svg { color: var(--mm-tint-100); }
+.terrain-palette .terrain-tool:focus-visible { outline: 2px solid var(--mm-tint-100); outline-offset: 2px; }
 .free-building .terrain-palette,
 .map-first.immersive .terrain-palette,
 .map-first.immersive .map-tools,

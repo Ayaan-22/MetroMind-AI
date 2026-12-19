@@ -9,11 +9,17 @@ const h = createHarness(html);
 let seed = 12345;
 Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
 if (standalone) {
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  runInThisContext(script, { filename: 'metromind-2d.html' });
+  for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    runInThisContext(script, { filename: 'metromind-2d.html' });
+  }
 } else {
+  await import('../../js/theme.js');
+  await import('../../js/select.js');
   await import('../../js/main.js');
 }
+assert.equal(document.documentElement.getAttribute('data-theme'), 'light');
+assert.equal(document.documentElement.getAttribute('data-theme-mode'), 'light');
+assert.equal(globalThis.MetroTheme.active.name, 'Daylight');
 const click = id => h.byId(id).click();
 const key = (code, value = '') => h.documentEvents.dispatch('keydown', { code, key: value, target: { tagName: 'BODY' } });
 const paint = (r, c, touch = false) => {
@@ -130,4 +136,15 @@ for (const [value, expected] of [
 }
 window.loadMaze('empty');
 assert.equal(h.byId('rushHourControls').hidden, true);
+click('loadRushHour');
+const beforeTheme = eta.textContent;
+globalThis.MetroTheme.apply('paper');
+assert.equal(document.documentElement.getAttribute('data-theme'), 'paper');
+assert.equal(document.documentElement.getAttribute('data-theme-mode'), 'light');
+assert.equal(h.storage.get('metromind-theme'), 'paper');
+assert.equal(eta.textContent, beforeTheme);
+globalThis.MetroTheme.apply('aurora');
+assert.equal(document.documentElement.getAttribute('data-theme-mode'), 'dark');
+assert.equal(globalThis.MetroTheme.colors().route, '#C7ADFF');
+assert.equal(eta.textContent, beforeTheme);
 console.log(JSON.stringify(trace));

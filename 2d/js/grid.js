@@ -124,7 +124,7 @@ export function rippleLoop() {
     }
     rctx.beginPath();
     rctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-    rctx.strokeStyle = `rgba(156,231,198,${rp.alpha})`;
+    rctx.strokeStyle = `rgba(167,199,255,${rp.alpha})`;
     rctx.lineWidth = 1.5 * (1 - rp.t);
     rctx.stroke();
   }
@@ -136,7 +136,7 @@ export function showGhost(emoji, color) {
   dragGhost.textContent = emoji;
   dragGhost.style.display = "flex";
   dragGhost.style.borderColor = color || "var(--accent)";
-  dragGhost.style.boxShadow = `0 0 18px ${color || "rgba(156,231,198,0.5)"}`;
+  dragGhost.style.boxShadow = `0 0 18px ${color || "rgba(167,199,255,0.5)"}`;
   ghostVisible = true;
 }
 
@@ -190,7 +190,7 @@ export function drawAgentOverlay(cols, rows) {
     rctx.beginPath();
     rctx.moveTo((p.c + 0.5) * sx, (p.r + 0.5) * sy);
     rctx.lineTo((q.c + 0.5) * sx, (q.r + 0.5) * sy);
-    rctx.strokeStyle = `rgba(213,185,130,${wave * 0.8})`;
+    rctx.strokeStyle = `rgba(233,183,122,${wave * 0.8})`;
     rctx.lineWidth = 3;
     rctx.stroke();
   }
@@ -203,8 +203,8 @@ export function drawAgentOverlay(cols, rows) {
   const ay = (A.r + 0.5 + (B.r - A.r) * frac) * sy;
   
   const grd = rctx.createRadialGradient(ax, ay, 0, ax, ay, sx * 1.5);
-  grd.addColorStop(0, "rgba(213,185,130,0.5)");
-  grd.addColorStop(1, "rgba(213,185,130,0)");
+  grd.addColorStop(0, "rgba(233,183,122,0.5)");
+  grd.addColorStop(1, "rgba(233,183,122,0)");
   rctx.beginPath();
   rctx.arc(ax, ay, sx * 1.5, 0, Math.PI * 2);
   rctx.fillStyle = grd;
@@ -212,7 +212,7 @@ export function drawAgentOverlay(cols, rows) {
   
   rctx.beginPath();
   rctx.arc(ax, ay, Math.max(3, sx * 0.35), 0, Math.PI * 2);
-  rctx.fillStyle = "#d5b982";
+  rctx.fillStyle = "#e9b77a";
   rctx.fill();
   rctx.strokeStyle = "#fff";
   rctx.lineWidth = 1;
@@ -259,15 +259,9 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const showCost = document.getElementById("showCost")?.checked || (searchState && !searchState.done);
-  const isDarkMode = document.documentElement.getAttribute("data-theme") !== "light";
+  const isDarkMode = !globalThis.MetroTheme.colors().light;
   const fogActive = searchState && !searchState.done;
   const trafficPhase = terrainGrid.trafficPhase;
-  if (trafficPhase && isDarkMode) {
-    C[EMPTY] = RushHour.colors.asphalt;
-    C[WALL] = '#55514b';
-    C.wallStroke = '#403c38';
-    C[GOAL] = RushHour.colors.closure;
-  }
 
   function drawTerrain(r, c, x, y) {
     const t = terrainGrid[r] && terrainGrid[r][c];
@@ -316,7 +310,7 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
         ctx.fillRect(x, y, CELL, CELL);
         drawTerrain(r, c, x, y);
         if (fogActive) {
-          ctx.fillStyle = isDarkMode ? "rgba(16,22,23,0.45)" : "rgba(224,236,248,0.5)";
+          ctx.fillStyle = isDarkMode ? "rgba(11,17,28,0.45)" : "rgba(224,236,248,0.5)";
           ctx.fillRect(x, y, CELL, CELL);
         }
         if (!terrainGrid[r][c]) {
@@ -339,10 +333,7 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
         if (nd && nd.f > 0) {
           const h0 = heuristicFunc(startNode, goalNode) || 1;
           const heat = Math.min(1, nd.f / (h0 * 3));
-          const r1 = Math.round(0 + heat * 247);
-          const g1 = Math.round(184 - heat * 54);
-          const b1 = Math.round(255 - heat * 206);
-          ctx.fillStyle = `rgba(${r1},${g1},${b1},${isDarkMode ? 0.45 : 0.35})`;
+          ctx.fillStyle = globalThis.MetroTheme.mix(C.closedStroke, C.delay, heat) + (isDarkMode ? '73' : '59');
         } else {
           ctx.fillStyle = C[CLOSED];
         }
@@ -402,7 +393,7 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
       if (trafficPhase && s !== WALL) {
         const queue = RushHour.queueAt(r, c, trafficPhase);
         if (queue || RushHour.isSignal(r, c)) {
-          ctx.fillStyle = queue ? RushHour.colors.delay : RushHour.colors.streetlight;
+          ctx.fillStyle = queue ? C.delay : RushHour.colors.streetlight;
           const width = Math.max(2, CELL * (queue || 2) / 8);
           ctx.fillRect(x + (CELL - width) / 2, y + CELL * .76, width, Math.max(2, CELL * .13));
         }
@@ -412,7 +403,7 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
 
   if (searchState && !searchState.done && searchState.livePath && searchState.livePath.length > 1) {
     const lp = searchState.livePath;
-    ctx.strokeStyle = isDarkMode ? "rgba(213,185,130,0.5)" : "rgba(180,110,0,0.5)";
+    ctx.strokeStyle = isDarkMode ? "rgba(233,183,122,0.5)" : "rgba(180,110,0,0.5)";
     ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
@@ -446,7 +437,7 @@ export function _drawGrid(searchState, lastSolutionPath, displayGrid = grid) {
     ctx.shadowBlur = 4;
     ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = isDarkMode ? "rgba(199,246,225,0.82)" : "rgba(200,130,20,0.92)";
+    ctx.strokeStyle = C.routeGlow;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.strokeStyle = "rgba(255,255,255,0.5)";

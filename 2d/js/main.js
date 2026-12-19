@@ -28,6 +28,11 @@ let historyPreview = null;
 // INITIALIZATION
 // ═══════════════════════════════════════════════════════
 function init() {
+  globalThis.MetroTheme.init(() => {
+    UI.startPortrait(currentAlgorithm);
+    UI.refreshAppearanceCharts();
+    draw();
+  });
   Grid.setGridDims(Config.COLS_INITIAL, Config.ROWS_INITIAL);
   Grid.initGrid();
   Grid.resizeCanvas(draw);
@@ -51,6 +56,7 @@ function init() {
   if (Config.RushHour.isPhase(phase)) loadRushHour(phase);
   else UI.showOnboarding();
   QLearning.updateRLStats();
+  globalThis.MetroSelect?.init();
 }
 
 function draw() {
@@ -465,8 +471,13 @@ function syncRushHourControls() {
   const phase = Grid.terrainGrid.trafficPhase;
   const controls = document.getElementById('rushHourControls');
   controls.hidden = !phase;
-  if (!phase) return;
-  document.getElementById('rushHourPhase').value = phase;
+  if (!phase) {
+    globalThis.MetroSelect?.sync();
+    return;
+  }
+  const field = document.getElementById('rushHourPhase');
+  field.value = phase;
+  globalThis.MetroSelect?.sync(field);
   document.getElementById('rushHourDescription').textContent = Config.RushHour.phases[phase].description;
   updateRushHourReadout();
 }
@@ -592,7 +603,6 @@ function setupEventListeners() {
   document.getElementById("sidebarBackdrop")?.addEventListener("click", UI.closeSidebarMobile);
   document.getElementById("rpToggleBtn")?.addEventListener("click", () => UI.toggleRightPanel(() => Grid.resizeCanvas(draw)));
   document.getElementById("rpToggle")?.addEventListener("click", () => UI.toggleRightPanel(() => Grid.resizeCanvas(draw)));
-  document.getElementById("themeBtn")?.addEventListener("click", () => UI.toggleTheme(draw));
   
   // Onboarding
   document.getElementById("btnOnboardingStart")?.addEventListener("click", () => UI.dismissOnboarding(false));
@@ -865,7 +875,7 @@ function paintCell(r, c) {
 }
 
 function handleKeydown(e) {
-  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.closest?.('.metro-select-trigger')) return;
   if (e.code === "Tab") {
     e.preventDefault();
     UI.toggleSidebar(() => Grid.resizeCanvas(draw));

@@ -61,9 +61,9 @@
   .map-first .transport .history-control > div { font-size: 11px; line-height: 16px; }
   .map-first .transport .history-control #playback-label { display: inline; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .map-first .transport #history { height: 22px; min-height: 22px; margin: 0; appearance: none; background: transparent; }
-  .map-first .transport #history::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: #385044; }
+  .map-first .transport #history::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: var(--mm-tone-20); }
   .map-first .transport #history::-webkit-slider-thumb { width: 13px; height: 13px; margin-top: -4.5px; }
-  .map-first .transport #history::-moz-range-track { height: 4px; background: #385044; }
+  .map-first .transport #history::-moz-range-track { height: 4px; background: var(--mm-tone-20); }
   .map-first .transport #history::-moz-range-thumb { width: 13px; height: 13px; }
   .map-first .camera-dock { height: 52px; padding: 3px; gap: 0; }
   .map-first .camera-dock button { height: 44px; min-width: 44px; padding: 0 8px; font-size: 13px; }
@@ -87,7 +87,7 @@
     width: min(760px, calc(100vw - var(--mobile-left) - var(--mobile-right))); max-width: none;
     max-height: calc(var(--app-height, 100dvh) - var(--mobile-top) - var(--mobile-bottom));
   }
-  .map-first .modal-heading { position: sticky; top: 0; z-index: 3; padding: 12px 16px; gap: 10px; background: #17241c; }
+  .map-first .modal-heading { position: sticky; top: 0; z-index: 3; padding: 12px 16px; gap: 10px; background: var(--mm-surface); }
   .map-first .modal-heading h2 { font-size: 21px; }
   .map-first #modal-content { padding: 16px; overflow-wrap: break-word; }
   .map-first .modal-grid, .map-first .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

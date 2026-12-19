@@ -1,37 +1,321 @@
 <!doctype html>
 <!-- Generated from 2d. Edit those sources, then run npm run build there. -->
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light" data-theme-mode="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="MetroMind AI — Advanced Pathfinding & RL Simulator v11" />
+    <meta name="theme-color" content="#f1f5fa" />
     <title>MetroMind AI · 2D Grid Lab</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23101617'/><path d='M8 22h4v-7H8zm6 0h4v-14h-4zm6 0h4v-10h-4z' fill='%239ce7c6'/></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23F1F5FA'/><path fill='%232457A5' d='M6 20h5v8H6zm8-9h5v15h-5zm8 3h5v10h-5z'/></svg>">
+    <script>
+/* Shared appearance presets for all three MetroMind entry points. */
+(() => {
+  'use strict';
+  const key = 'metromind-theme';
+  const options = [
+    { id: 'blue-hour', name: 'Blue Hour', mode: 'dark', bg: '#0B111C', surface: '#111A2A', text: '#EDF3FD', muted: '#A5B4CC', accent: '#A7C7FF', secondary: '#8EACCF', scene: '#151E36', visited: '#547CAF', detail: 'Midnight navy and ice blue' },
+    { id: 'graphite', name: 'Graphite', mode: 'dark', bg: '#141518', surface: '#1D2025', text: '#F0F2F5', muted: '#B0B6C1', accent: '#C8D1DB', secondary: '#9EA9BB', scene: '#262B33', visited: '#727F93', detail: 'Neutral, industrial and minimal' },
+    { id: 'black', name: 'OLED Black', mode: 'dark', bg: '#050608', surface: '#111318', text: '#F0F4FA', muted: '#A1AAB9', accent: '#79D6F6', secondary: '#91ACCF', scene: '#090F19', visited: '#3D8CA7', detail: 'True black with arctic cyan' },
+    { id: 'forest', name: 'Forest', mode: 'dark', bg: '#101916', surface: '#172720', text: '#E7F4EC', muted: '#9FBBAE', accent: '#9CE7C6', secondary: '#93BCAD', scene: '#172D29', visited: '#4D9483', detail: 'Deep woodland and mint' },
+    { id: 'sunset', name: 'Sunset', mode: 'dark', bg: '#21171A', surface: '#302126', text: '#FFF1E8', muted: '#D1B2A8', accent: '#FFC28F', secondary: '#E8A8A9', scene: '#34232F', visited: '#BD795A', detail: 'Warm copper and dusk rose' },
+    { id: 'aurora', name: 'Aurora', mode: 'dark', bg: '#181426', surface: '#231D36', text: '#F4EEFF', muted: '#BFB0DB', accent: '#C7ADFF', secondary: '#9ABCEB', scene: '#282044', visited: '#8069BA', detail: 'Violet with cool lilac accents' },
+    { id: 'ocean', name: 'Ocean', mode: 'dark', bg: '#0B1B22', surface: '#102830', text: '#E8F8FA', muted: '#9FC0C6', accent: '#81E0E7', secondary: '#8ABBCF', scene: '#183B46', visited: '#3D98A6', detail: 'Deep water and turquoise' },
+    { id: 'light', name: 'Daylight', mode: 'light', bg: '#F1F5FA', surface: '#FFFFFF', text: '#203049', muted: '#53647A', accent: '#2457A5', secondary: '#3D6D95', scene: '#B6C9DF', visited: '#90AFD5', detail: 'Clean white and cobalt' },
+    { id: 'paper', name: 'Paper', mode: 'light', bg: '#F7F1E6', surface: '#FFF9EE', text: '#392C25', muted: '#67554A', accent: '#925223', secondary: '#89654E', scene: '#C7B5A1', visited: '#C79D72', detail: 'Warm parchment and bronze' },
+    { id: 'mist', name: 'Mist', mode: 'light', bg: '#ECF4F1', surface: '#F8FDFB', text: '#1F3936', muted: '#4C6D67', accent: '#076B69', secondary: '#3A827A', scene: '#B6D4CE', visited: '#77B4AA', detail: 'Soft sage and deep teal' }
+  ];
+  const byId = Object.fromEntries(options.map(theme => [theme.id, theme]));
+  const defaultTheme = byId.light;
+  const listeners = new Set();
+  let preference = defaultTheme.id;
+  let active = defaultTheme;
+  let cachedTheme;
+  let cachedColors;
+  let system;
+  let dialog;
+  let restored = false;
+  let pickerBound = false;
+
+  function rgb(hex) {
+    return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+  }
+
+  function mix(first, second, amount) {
+    const a = rgb(first);
+    const b = rgb(second);
+    return '#' + a.map((value, index) => Math.round(value + (b[index] - value) * amount).toString(16).padStart(2, '0')).join('');
+  }
+
+  function colors(theme = active) {
+    if (theme === cachedTheme) return cachedColors;
+    const light = theme.mode === 'light';
+    const delay = theme.id === 'paper' ? '#746019' : theme.id === 'sunset' ? '#EAD36B' : light ? '#9C5C19' : '#E9B77A';
+    const closure = light ? '#A93C38' : '#E99787';
+    cachedTheme = theme;
+    cachedColors = {
+      background: theme.bg, surface: theme.surface, text: theme.text, muted: theme.muted,
+      route: theme.accent, visited: theme.visited, delay, closure,
+      routeEdge: mix(theme.accent, theme.bg, .72),
+      routeGlow: mix(theme.accent, light ? '#16233C' : '#FFFFFF', .38),
+      mapBackground: theme.bg,
+      wall: mix(theme.surface, theme.text, light ? .31 : .13),
+      road: mix(theme.surface, theme.text, light ? .045 : .24),
+      grid: mix(theme.surface, theme.text, .09),
+      scene: theme.scene,
+      labelBg: theme.surface,
+      labelBorder: mix(theme.surface, theme.accent, .55),
+      light
+    };
+    return cachedColors;
+  }
+
+  function updatePicker() {
+    if (!dialog) return;
+    dialog.querySelectorAll('[data-theme-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.getAttribute('data-theme-choice') === preference));
+    });
+    dialog.querySelector('[data-theme-current]').textContent = preference === 'system' ? 'System · ' + active.name : active.name;
+  }
+
+  function apply(choice, persist = true) {
+    if (choice !== 'system' && !byId[choice]) choice = defaultTheme.id;
+    const previous = active;
+    preference = choice;
+    active = choice === 'system' ? (system?.matches ? byId['blue-hour'] : byId.light) : byId[choice];
+    const palette = colors(active);
+    const light = palette.light;
+    const root = document.documentElement;
+    root.setAttribute('data-theme', active.id);
+    root.setAttribute('data-theme-mode', active.mode);
+    if (root.style) {
+      root.style.colorScheme = active.mode;
+      root.style.backgroundColor = active.bg;
+    }
+    document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', active.bg);
+    const favicon = document.querySelector?.('link[rel="icon"]');
+    if (favicon) {
+      const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="${active.bg}"/><path fill="${active.accent}" d="M6 20h5v8H6zm8-9h5v15h-5zm8 3h5v10h-5z"/></svg>`;
+      favicon.setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent(icon));
+    }
+    const tokens = {
+      bg: active.bg, surface: active.surface, panel: mix(active.surface, active.text, .026),
+      toolbar: mix(active.surface, active.text, .045), popover: mix(active.surface, active.text, .075),
+      raised: mix(active.surface, active.text, .065), 'surface-hover': mix(active.surface, active.text, .095),
+      control: mix(active.surface, active.text, .075), 'control-hover': mix(active.surface, active.accent, .16),
+      line: mix(active.surface, active.text, .13), 'panel-line': mix(active.surface, active.text, .20),
+      'control-line': mix(active.surface, active.accent, .38), text: active.text, muted: active.muted,
+      accent: active.accent, 'accent-hover': mix(active.accent, light ? '#14223C' : '#FFFFFF', .28),
+      ink: light ? '#FFFFFF' : mix(active.bg, '#000000', .35), blue: active.secondary,
+      amber: palette.delay, visited: active.visited, danger: palette.closure,
+      'accent-rgb': rgb(active.accent).join(', '), 'blue-rgb': rgb(active.secondary).join(', '),
+      'amber-rgb': rgb(palette.delay).join(', '), 'danger-rgb': rgb(palette.closure).join(', '),
+      'map-bg': palette.mapBackground, 'map-wall': palette.wall
+    };
+    for (const [name, value] of Object.entries(tokens)) root.style?.setProperty?.('--mm-' + name, value);
+    if (persist) try { localStorage.setItem(key, preference); } catch { /* Offline and private browsing can deny storage. */ }
+    updatePicker();
+    if (active !== previous) for (const listener of listeners) listener(active);
+    return active;
+  }
+
+  function openPicker() {
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.className = 'mm-theme-dialog';
+      dialog.setAttribute('aria-labelledby', 'mm-theme-title');
+      dialog.innerHTML = `
+        <header class="mm-theme-header"><div><h2 id="mm-theme-title">Appearance</h2><p>Selected theme <strong data-theme-current></strong></p></div><button type="button" class="mm-theme-close" data-theme-close aria-label="Close theme picker">×</button></header>
+        <div class="mm-theme-grid">${options.map(theme => `
+          <button type="button" class="mm-theme-choice" data-theme-choice="${theme.id}" aria-pressed="false" style="--sample-bg:${theme.bg};--sample-panel:${theme.surface};--sample-text:${theme.text};--sample-accent:${theme.accent}">
+            <span class="mm-theme-sample" aria-hidden="true"><i></i><b></b><b></b><em></em></span>
+            <span class="mm-theme-name">${theme.name}</span><small>${theme.detail}</small>
+          </button>`).join('')}
+        </div>
+        <footer class="mm-theme-footer"><button type="button" class="mm-theme-system" data-theme-choice="system" aria-pressed="false">Follow system appearance</button><button type="button" class="mm-theme-done" data-theme-close>Done</button></footer>`;
+      dialog.addEventListener('click', event => {
+        const choice = event.target.closest('[data-theme-choice]');
+        if (choice) apply(choice.getAttribute('data-theme-choice'));
+        else if (event.target.closest('[data-theme-close]') || event.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('keydown', event => event.stopPropagation());
+      document.body.appendChild(dialog);
+    }
+    updatePicker();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function restore() {
+    if (restored || typeof document === 'undefined' || !document.documentElement) return;
+    restored = true;
+    if (typeof matchMedia === 'function') {
+      system = matchMedia('(prefers-color-scheme: dark)');
+      system.addEventListener?.('change', () => { if (preference === 'system') apply('system', false); });
+    }
+    let saved;
+    try { saved = localStorage.getItem(key); } catch { /* Storage is optional. */ }
+    apply(saved || defaultTheme.id, false);
+    globalThis.addEventListener?.('storage', event => {
+      if (event.key === key) apply(event.newValue || defaultTheme.id, false);
+    });
+  }
+
+  function init(onChange) {
+    restore();
+    if (onChange) listeners.add(onChange);
+    if (pickerBound) return;
+    const trigger = document.getElementById('theme-picker');
+    if (trigger) {
+      trigger.addEventListener('click', openPicker);
+      pickerBound = true;
+    }
+  }
+
+  globalThis.MetroTheme = { init, apply, colors, mix, get active() { return active; }, get preference() { return preference; } };
+  // The head script runs before styles, content, or the simulator loader can paint.
+  restore();
+})();
+    </script>
     <style>
 /* Edit the repository-root theme.css. Each edition build copies it to its local CSS folder. */
 :root {
-  --mm-bg: #101617;
-  --mm-surface: #151c1e;
-  --mm-panel: #141e1c;
-  --mm-toolbar: #182320;
-  --mm-popover: #172722;
-  --mm-raised: #1c2426;
-  --mm-surface-hover: #222c2e;
-  --mm-control: #202e29;
-  --mm-control-hover: #273e34;
-  --mm-line: #2a3335;
-  --mm-panel-line: #35443f;
-  --mm-control-line: #485a52;
-  --mm-text: #e7ece8;
-  --mm-muted: #9aa9a4;
-  --mm-mint: #9ce7c6;
-  --mm-mint-hover: #baf2d6;
-  --mm-ink: #102b20;
-  --mm-blue: #85b5c3;
-  --mm-amber: #d5b982;
-  --mm-visited: #4d9483;
+  --mm-bg: #f1f5fa;
+  --mm-surface: #ffffff;
+  --mm-panel: #f9fafa;
+  --mm-toolbar: #f5f6f7;
+  --mm-popover: #eeeff1;
+  --mm-raised: #f1f2f3;
+  --mm-surface-hover: #eaebee;
+  --mm-control: #eeeff1;
+  --mm-control-hover: #dce4f1;
+  --mm-line: #e2e4e7;
+  --mm-panel-line: #d2d6db;
+  --mm-control-line: #acbfdd;
+  --mm-text: #203049;
+  --mm-muted: #53647a;
+  --mm-accent: #2457a5;
+  --mm-accent-hover: #204888;
+  --mm-ink: #ffffff;
+  --mm-blue: #3d6d95;
+  --mm-amber: #9c5c19;
+  --mm-visited: #90afd5;
+  --mm-danger: #a93c38;
+  --mm-accent-rgb: 36, 87, 165;
+  --mm-blue-rgb: 61, 109, 149;
+  --mm-amber-rgb: 156, 92, 25;
+  --mm-danger-rgb: 169, 60, 56;
+  --mm-map-bg: #f1f5fa;
+  --mm-map-wall: #babfc7;
+  --mm-tint-35: color-mix(in srgb, var(--mm-bg) 65%, var(--mm-accent));
+  --mm-tint-40: color-mix(in srgb, var(--mm-bg) 60%, var(--mm-accent));
+  --mm-tint-70: color-mix(in srgb, var(--mm-bg) 30%, var(--mm-accent));
+  --mm-tint-80: color-mix(in srgb, var(--mm-bg) 20%, var(--mm-accent));
+  --mm-tint-85: color-mix(in srgb, var(--mm-bg) 15%, var(--mm-accent));
+  --mm-tint-90: color-mix(in srgb, var(--mm-bg) 10%, var(--mm-accent));
+  --mm-tint-95: color-mix(in srgb, var(--mm-bg) 5%, var(--mm-accent));
+  --mm-tint-100: color-mix(in srgb, var(--mm-bg) 0%, var(--mm-accent));
+  --mm-tone-5: color-mix(in srgb, var(--mm-bg) 95%, var(--mm-text));
+  --mm-tone-10: color-mix(in srgb, var(--mm-bg) 90%, var(--mm-text));
+  --mm-tone-15: color-mix(in srgb, var(--mm-bg) 85%, var(--mm-text));
+  --mm-tone-20: color-mix(in srgb, var(--mm-bg) 80%, var(--mm-text));
+  --mm-tone-25: color-mix(in srgb, var(--mm-bg) 75%, var(--mm-text));
+  --mm-tone-30: color-mix(in srgb, var(--mm-bg) 70%, var(--mm-text));
+  --mm-tone-35: color-mix(in srgb, var(--mm-bg) 65%, var(--mm-text));
+  --mm-tone-40: color-mix(in srgb, var(--mm-bg) 60%, var(--mm-text));
+  --mm-tone-45: color-mix(in srgb, var(--mm-bg) 55%, var(--mm-text));
+  --mm-tone-50: color-mix(in srgb, var(--mm-bg) 50%, var(--mm-text));
+  --mm-tone-55: color-mix(in srgb, var(--mm-bg) 45%, var(--mm-text));
+  --mm-tone-60: color-mix(in srgb, var(--mm-bg) 40%, var(--mm-text));
+  --mm-tone-65: color-mix(in srgb, var(--mm-bg) 35%, var(--mm-text));
+  --mm-tone-70: color-mix(in srgb, var(--mm-bg) 30%, var(--mm-text));
+  --mm-tone-75: color-mix(in srgb, var(--mm-bg) 25%, var(--mm-text));
+  --mm-tone-80: color-mix(in srgb, var(--mm-bg) 20%, var(--mm-text));
+  --mm-tone-85: color-mix(in srgb, var(--mm-bg) 15%, var(--mm-text));
+  --mm-tone-90: color-mix(in srgb, var(--mm-bg) 10%, var(--mm-text));
+  --mm-tone-95: color-mix(in srgb, var(--mm-bg) 5%, var(--mm-text));
+  --mm-tone-100: color-mix(in srgb, var(--mm-bg) 0%, var(--mm-text));
   --mm-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
   --mm-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+html[data-theme-mode="light"] { color-scheme: light; }
+html[data-theme-mode="dark"] { color-scheme: dark; }
+
+.mm-theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 7px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--mm-control-line);
+  border-radius: 7px;
+  background: var(--mm-raised);
+  color: var(--mm-text);
+  font: 600 12px/1 var(--mm-sans);
+  cursor: pointer;
+}
+.mm-theme-trigger svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mm-theme-trigger:hover { background: var(--mm-control-hover); border-color: var(--mm-accent); }
+.mm-theme-trigger:focus-visible, .mm-theme-dialog button:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+
+dialog.mm-theme-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(698px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(88vh, 820px);
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid var(--mm-control-line);
+  border-radius: 16px;
+  background: var(--mm-surface);
+  color: var(--mm-text);
+  box-shadow: 0 22px 80px #0006;
+  font: 14px/1.5 var(--mm-sans);
+}
+dialog.mm-theme-dialog::backdrop { background: #080b1388; backdrop-filter: blur(6px); }
+.mm-theme-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 19px; }
+.mm-theme-header h2 { margin: 0 0 4px; font: 650 24px/1.1 var(--mm-sans); letter-spacing: -.5px; }
+.mm-theme-header p { margin: 0; color: var(--mm-muted); font-size: 12px; }
+.mm-theme-header strong { color: var(--mm-accent); font-weight: 600; }
+.mm-theme-dialog button { cursor: pointer; font: inherit; }
+.mm-theme-close { width: 33px; height: 33px; border: 1px solid var(--mm-line); border-radius: 7px; background: var(--mm-raised); color: var(--mm-text); font-size: 23px !important; line-height: 1 !important; }
+.mm-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.mm-theme-choice {
+  display: grid;
+  grid-template-rows: 56px auto auto;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+  padding: 8px;
+  border: 1px solid var(--mm-line);
+  border-radius: 10px;
+  background: var(--mm-panel);
+  color: var(--mm-text);
+}
+.mm-theme-choice:hover { border-color: var(--mm-accent); }
+.mm-theme-choice[aria-pressed="true"] { border-color: var(--mm-accent); box-shadow: 0 0 0 1px var(--mm-accent); }
+.mm-theme-name { font-size: 13px; font-weight: 650; padding-inline: 2px; }
+.mm-theme-choice small { color: var(--mm-muted); font-size: 11px; line-height: 1.35; padding: 0 2px 3px; }
+.mm-theme-sample { position: relative; display: grid; grid-template-columns: 24% 1fr; grid-template-rows: 9px 1fr; gap: 4px; padding: 6px; overflow: hidden; border-radius: 5px; background: var(--sample-bg); border: 1px solid color-mix(in srgb,var(--sample-text) 21%, var(--sample-bg)); }
+.mm-theme-sample i { grid-column: 1 / -1; background: var(--sample-panel); border-radius: 2px; }
+.mm-theme-sample b { background: var(--sample-panel); border-radius: 2px; }
+.mm-theme-sample b:last-of-type { background: repeating-linear-gradient(90deg, transparent 0 10px, color-mix(in srgb,var(--sample-accent) 13%, transparent) 10px 11px), repeating-linear-gradient(0deg, transparent 0 8px, color-mix(in srgb,var(--sample-accent) 13%, transparent) 8px 9px), var(--sample-panel); }
+.mm-theme-sample em { position: absolute; width: 30%; height: 13px; left: 46%; top: 48%; border-left: 2px solid var(--sample-accent); border-bottom: 2px solid var(--sample-accent); transform: skewY(-8deg); }
+.mm-theme-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--mm-line); }
+.mm-theme-system, .mm-theme-done { border: 1px solid var(--mm-control-line); border-radius: 7px; padding: 8px 12px; background: var(--mm-control); color: var(--mm-text); }
+.mm-theme-system[aria-pressed="true"] { border-color: var(--mm-accent); color: var(--mm-accent); }
+.mm-theme-done { background: var(--mm-accent); color: var(--mm-ink); border-color: var(--mm-accent); font-weight: 650 !important; }
+@media (max-width: 570px) {
+  .mm-theme-trigger { width: 39px; height: 39px; padding: 0; }
+  .mm-theme-trigger span { display: none; }
+  dialog.mm-theme-dialog { padding: 15px; }
+  .mm-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mm-theme-choice { grid-template-rows: 46px auto auto; }
 }
 
 .rush-hour-controls {
@@ -54,9 +338,12 @@
   color: inherit;
   font: inherit;
 }
-.rush-hour-controls select:focus-visible { outline: 2px solid var(--mm-mint); outline-offset: 2px; }
+.rush-hour-controls select:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+.rush-hour-controls select option { background: var(--mm-popover); color: var(--mm-text); }
+.rush-hour-controls .metro-select { flex: 0 0 auto; min-width: 150px; }
+.rush-hour-controls .metro-select-trigger { min-height: 34px; }
 .rush-hour-readout { display: grid; gap: 2px; color: var(--mm-muted); }
-.rush-hour-readout output { color: var(--mm-mint); font: 0.75rem/1.4 var(--mm-mono); }
+.rush-hour-readout output { color: var(--mm-accent); font: 0.75rem/1.4 var(--mm-mono); }
 .rush-hour-readout output:empty { display: none; }
 
 .mm-mark {
@@ -65,8 +352,12 @@
   flex: none;
   width: 24px;
   height: 26px;
-  color: var(--mm-mint);
+  color: var(--mm-accent);
   transform: skewY(-16deg);
+}
+
+.mm-wordmark {
+  color: var(--mm-accent);
 }
 
 .mm-mark i {
@@ -82,18 +373,136 @@
 .mm-mark i:nth-child(3) { height: 18px; left: 16px; }
     </style>
     <style>
+/* Shared, keyboard-accessible dropdowns with the active theme palette. */
+.metro-select { position: relative; }
+.metro-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.metro-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  background: var(--mm-control);
+  color: var(--mm-text);
+  border: 1px solid var(--mm-control-line);
+  border-radius: 6px;
+  font: 500 13px/1.4 var(--mm-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+
+.metro-select-trigger:hover { border-color: var(--mm-tone-65); background: var(--mm-control-hover); }
+.metro-select-trigger:focus-visible { outline: 2px solid var(--mm-tint-100); outline-offset: 3px; }
+.metro-select-trigger[aria-expanded="true"] { border-color: var(--mm-accent); background: var(--mm-tone-10); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mm-accent) 5.1%, transparent); }
+.metro-select-trigger:disabled { cursor: not-allowed; opacity: .6; }
+.metro-select-trigger:disabled:hover { background: var(--mm-control); border-color: var(--mm-tone-30); }
+.metro-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.metro-select-chevron { display: grid; place-items: center; flex: none; width: 14px; height: 14px; color: var(--mm-tone-80); transition: transform .16s; }
+.metro-select-chevron::before { content: ""; display: block; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.metro-select-trigger[aria-expanded="true"] .metro-select-chevron { transform: rotate(180deg); color: var(--mm-accent); }
+
+.select-wrap.metro-select { border-color: var(--mm-tone-30); }
+.select-wrap.metro-select > svg { display: none; }
+.select-wrap.metro-select > svg:first-child:not(.chevron) { display: block; z-index: 1; }
+.select-wrap.metro-select > .metro-select-trigger { height: 100%; padding-left: 37px; border: 0; background: transparent; font-size: 14px; }
+.select-wrap.metro-select.compact > .metro-select-trigger { padding-left: 12px; font-size: 13px; }
+.select-wrap.metro-select:focus-within { border-color: var(--mm-tint-85); }
+.input-pair label.metro-select > .metro-select-trigger { margin-top: 7px; height: 37px; font-variant-numeric: tabular-nums; }
+.input-pair .metro-select { display: block; margin-top: 7px; }
+.input-pair .metro-select > .metro-select-trigger { height: 37px; font-variant-numeric: tabular-nums; }
+
+.metro-select-menu {
+  position: fixed;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mm-tone-40) transparent;
+  background: var(--mm-popover);
+  color: var(--mm-text);
+  border: 1px solid var(--mm-tone-50);
+  border-radius: 10px;
+  box-shadow: 0 18px 50px #0009, 0 3px 10px #0005;
+  font-family: var(--mm-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  isolation: isolate;
+}
+
+.metro-select-menu::-webkit-scrollbar { width: 5px; }
+.metro-select-menu::-webkit-scrollbar-thumb { background: var(--mm-tone-40); border: 1px solid var(--mm-surface); border-radius: 5px; }
+.metro-select-menu:focus { outline: none; }
+.metro-select-caption { padding: 8px 10px 10px; color: var(--mm-tone-80); font: 500 10px/1.5 var(--mm-mono); letter-spacing: .7px; border-bottom: 1px solid color-mix(in srgb, var(--mm-tone-65) 14.9%, transparent); margin-bottom: 4px; }
+.metro-select-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 39px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--mm-tone-90);
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background .1s, color .1s;
+}
+
+.metro-select-option + .metro-select-option { margin-top: 2px; }
+.metro-select-option:hover, .metro-select-option.is-active { background: var(--mm-tone-15); color: var(--mm-tone-100); }
+.metro-select-option.is-selected { background: color-mix(in srgb, var(--mm-accent) 12%, var(--mm-popover)); color: var(--mm-accent); box-shadow: inset 2px 0 var(--mm-accent); }
+.metro-select-option.is-selected.is-active { background: color-mix(in srgb, var(--mm-accent) 18%, var(--mm-popover)); }
+.metro-select-option[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.metro-select-option-label { display: block; font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.metro-select-option-description { display: block; font-size: 11px; line-height: 1.5; color: var(--mm-tone-75); font-weight: 400; margin-top: 3px; }
+.metro-select-check { display: block; flex-shrink: 0; width: 16px; height: 16px; color: var(--mm-tint-100); opacity: 0; }
+.metro-select-option.is-selected .metro-select-check { opacity: 1; }
+
+@media (max-width: 570px) {
+  .metro-select-trigger, .select-wrap.metro-select > .metro-select-trigger { font-size: 14px; }
+  .metro-select-option { min-height: 43px; padding: 10px 11px; }
+  .metro-select-option-label { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metro-select-trigger, .metro-select-chevron, .metro-select-option { transition: none; }
+}
+    </style>
+    <style>
 /* ═══════════════════════════════════════════════════
    DESIGN TOKENS — single source of truth
 ═══════════════════════════════════════════════════ */
 :root {
   color-scheme: dark;
-  --accent-rgb: 156, 231, 198;
-  --blue-rgb: 133, 181, 195;
-  --rose-rgb: 232, 145, 160;
-  --amber-rgb: 213, 185, 130;
+  --accent-rgb: var(--mm-accent-rgb);
+  --blue-rgb: var(--mm-blue-rgb);
+  --rose-rgb: var(--mm-danger-rgb);
+  --amber-rgb: var(--mm-amber-rgb);
   --violet-rgb: 181, 162, 221;
   --accent-ink: var(--mm-ink);
-  --accent-hover: var(--mm-mint-hover);
+  --accent-hover: var(--mm-accent-hover);
   --bg: var(--mm-bg);
   --bg2: var(--mm-surface);
   --bg3: var(--mm-raised);
@@ -102,15 +511,15 @@
   --br1: var(--mm-line);
   --br2: var(--mm-panel-line);
   --br3: var(--mm-control-line);
-  --accent: var(--mm-mint);
+  --accent: var(--mm-accent);
   --accent2: var(--mm-blue);
-  --accent3: #e891a0;
+  --accent3: var(--mm-danger);
   --accent4: var(--mm-amber);
   --accent5: #b5a2dd;
   --tx1: var(--mm-text);
-  --tx2: #b9c9c0;
+  --tx2: var(--mm-muted);
   --tx3: var(--mm-muted);
-  --glow: 0 0 14px #9ce7c616;
+  --glow: 0 0 14px rgba(var(--accent-rgb),.09);
   --glow-red: 0 0 14px #e891a026;
   --r-sm: 5px;
   --r-md: 7px;
@@ -133,38 +542,12 @@
   --text3: var(--tx3);
   --radius: var(--r-md);
 }
-[data-theme="light"] {
+[data-theme-mode="light"] {
   color-scheme: light;
-  --accent-rgb: 0, 107, 76;
-  --blue-rgb: 0, 112, 204;
-  --rose-rgb: 200, 32, 64;
-  --amber-rgb: 128, 80, 0;
   --violet-rgb: 99, 66, 173;
-  --accent-ink: #f3faf6;
-  --accent-hover: #00533c;
-  --bg: #eef2f7;
-  --bg2: #e4ecf4;
-  --bg3: #d8e4f0;
-  --bg4: #c8d8e8;
-  --panel: rgba(238, 242, 247, 0.94);
-  --br1: rgba(0, 140, 100, 0.12);
-  --br2: rgba(0, 140, 100, 0.28);
-  --br3: rgba(0, 140, 100, 0.55);
-  --accent: #006b4c;
-  --accent2: #0070cc;
-  --accent3: #c82040;
-  --accent4: #805000;
   --accent5: #6342ad;
-  --tx1: #1a2a38;
-  --tx2: #3a5268;
-  --tx3: #4e6478;
   --glow: none;
   --glow-red: none;
-  --border: rgba(0, 140, 100, 0.12);
-  --border2: rgba(0, 140, 100, 0.28);
-  --text: #1a2a38;
-  --text2: #3a5268;
-  --text3: var(--tx3);
 }
 
 /* ═══════════════════════════════════════════════════ RESET */
@@ -226,11 +609,11 @@ button {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
-[data-theme="light"]::-webkit-scrollbar-thumb {
-  background: rgba(0, 140, 100, 0.25);
+[data-theme-mode="light"]::-webkit-scrollbar-thumb {
+  background: rgba(40, 95, 177, 0.25);
 }
-[data-theme="light"]::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 140, 100, 0.5);
+[data-theme-mode="light"]::-webkit-scrollbar-thumb:hover {
+  background: rgba(40, 95, 177, 0.5);
 }
 button:focus-visible {
   outline: 2px solid var(--accent);
@@ -277,10 +660,10 @@ button:focus-visible {
   fill: none;
   vertical-align: middle;
 }
-.theme-sun, [data-theme="light"] .theme-moon { display: none; }
-[data-theme="light"] .theme-sun { display: inline; }
+.theme-sun, [data-theme-mode="light"] .theme-moon { display: none; }
+[data-theme-mode="light"] .theme-sun { display: inline; }
 .app-title {
-  color: var(--tx1);
+  color: var(--mm-accent);
   font-size: 15px;
   font-weight: 650;
   letter-spacing: .5px;
@@ -399,7 +782,7 @@ button:focus-visible {
   border-bottom-color: var(--accent);
   background: rgba(var(--accent-rgb), 0.06);
 }
-[data-theme="light"] .sb-tabs {
+[data-theme-mode="light"] .sb-tabs {
   background: rgba(0, 0, 0, 0.04);
 }
 .sb-panel {
@@ -460,21 +843,21 @@ button:focus-visible {
   .sidebar-backdrop.visible {
     display: block !important;
   }
-  [data-theme="dark"] .grid-container {
+  [data-theme-mode="dark"] .grid-container {
   background:
-    linear-gradient(#72928513 1px, transparent 1px),
-    linear-gradient(90deg, #72928513 1px, transparent 1px),
-    #111f1c;
+    linear-gradient(rgba(var(--accent-rgb), 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--accent-rgb), 0.075) 1px, transparent 1px),
+    var(--mm-bg);
   background-size: 24px 24px;
 }
-.terrain-swatch.wall { background: #1a2b27; border-color: #4a655c; }
-[data-theme="light"] .terrain-swatch.wall { background: #1e3a50; border-color: rgba(100, 160, 200, 0.3); }
-.terrain-swatch.highway { background: #3d5246; border-color: #6c9481; }
-[data-theme="light"] .terrain-swatch.highway { background: rgba(0, 180, 220, 0.2); border-color: rgba(0, 180, 220, 0.5); }
+.terrain-swatch.wall { background: #161e2f; border-color: #3e5071; }
+[data-theme-mode="light"] .terrain-swatch.wall { background: #1e3a50; border-color: rgba(100, 160, 200, 0.3); }
+.terrain-swatch.highway { background: #33425c; border-color: #5b75a5; }
+[data-theme-mode="light"] .terrain-swatch.highway { background: rgba(0, 180, 220, 0.2); border-color: rgba(0, 180, 220, 0.5); }
 .terrain-swatch.traffic { background: #67563c; border-color: #9b8057; }
-[data-theme="light"] .terrain-swatch.traffic { background: rgba(220, 110, 0, 0.25); border-color: rgba(220, 110, 0, 0.5); }
+[data-theme-mode="light"] .terrain-swatch.traffic { background: rgba(220, 110, 0, 0.25); border-color: rgba(220, 110, 0, 0.5); }
 .terrain-swatch.mud { background: #47424c; border-color: #7f758b; }
-[data-theme="light"] .terrain-swatch.mud { background: rgba(100, 60, 20, 0.3); border-color: rgba(100, 60, 20, 0.6); }
+[data-theme-mode="light"] .terrain-swatch.mud { background: rgba(100, 60, 20, 0.3); border-color: rgba(100, 60, 20, 0.6); }
 
 .right-panel {
     position: absolute;
@@ -1111,7 +1494,7 @@ input[type="range"]:focus-visible {
   margin-top: 6px;
   line-height: 1.65;
 }
-[data-theme="light"] .formula {
+[data-theme-mode="light"] .formula {
   background: rgba(0, 0, 0, 0.04);
 }
 .fvar {
@@ -1233,7 +1616,7 @@ input[type="range"]:focus-visible {
   overflow: hidden;
   position: relative;
 }
-[data-theme="light"] .rl-convergence {
+[data-theme-mode="light"] .rl-convergence {
   background: rgba(0, 0, 0, 0.04);
 }
 #rlConvergenceChart {
@@ -1300,7 +1683,7 @@ input[type="range"]:focus-visible {
   background: rgba(0, 0, 0, 0.18);
   margin-top: 6px;
 }
-[data-theme="light"] .mini-chart {
+[data-theme-mode="light"] .mini-chart {
   background: rgba(0, 0, 0, 0.04);
 }
 #effChart {
@@ -1319,10 +1702,10 @@ input[type="range"]:focus-visible {
   position: relative;
 }
 .canvas-wrap .rush-hour-controls { flex-shrink: 0; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--br1); }
-[data-theme="light"] .canvas-wrap .rush-hour-controls { color: var(--tx1); }
-[data-theme="light"] .canvas-wrap .rush-hour-controls select { background: var(--bg2); border-color: var(--br3); }
-[data-theme="light"] .canvas-wrap .rush-hour-readout { color: var(--tx2); }
-[data-theme="light"] .canvas-wrap .rush-hour-readout output { color: var(--accent); }
+[data-theme-mode="light"] .canvas-wrap .rush-hour-controls { color: var(--tx1); }
+[data-theme-mode="light"] .canvas-wrap .rush-hour-controls select { background: var(--bg2); border-color: var(--br3); }
+[data-theme-mode="light"] .canvas-wrap .rush-hour-readout { color: var(--tx2); }
+[data-theme-mode="light"] .canvas-wrap .rush-hour-readout output { color: var(--accent); }
 .canvas-toolbar {
   padding: 8px 12px;
   border-bottom: 1px solid var(--br1);
@@ -1464,17 +1847,15 @@ input[type="range"]:focus-visible {
 }
 .canvas-empty-state.hidden {
   opacity: 0;
+  visibility: hidden;
 }
 .ces-inner {
   text-align: center;
   padding: 20px 28px;
-  background: rgba(16, 22, 23, 0.72);
+  background: color-mix(in srgb, var(--mm-surface) 82%, transparent);
   border: 1px solid var(--br2);
   border-radius: var(--r-lg);
   backdrop-filter: blur(8px);
-}
-[data-theme="light"] .ces-inner {
-  background: rgba(238, 242, 247, 0.82);
 }
 .ces-title {
   font-family: var(--font-display);
@@ -1769,7 +2150,7 @@ input[type="range"]:focus-visible {
   scrollbar-width: thin;
   scrollbar-color: var(--br2) transparent;
 }
-[data-theme="light"] .mini-list {
+[data-theme-mode="light"] .mini-list {
   background: rgba(0, 0, 0, 0.04);
 }
 .list-lbl {
@@ -1785,7 +2166,7 @@ input[type="range"]:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgba(0, 0, 0, 0.9);
+  background: var(--mm-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1801,9 +2182,6 @@ input[type="range"]:focus-visible {
 .compare-overlay.visible {
   opacity: 1;
   pointer-events: all;
-}
-[data-theme="light"] .compare-overlay {
-  background: rgba(228, 236, 244, 0.96);
 }
 .compare-header {
   width: 100%;
@@ -1968,7 +2346,7 @@ input[type="range"]:focus-visible {
   letter-spacing: 0.6px;
   padding: 2px 7px;
   border-radius: 4px;
-  color: #000;
+  color: var(--accent-ink);
 }
 .win-badge.fast {
   background: linear-gradient(135deg, var(--accent4), var(--accent4));
@@ -2244,7 +2622,7 @@ kbd {
   font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 650;
-  color: var(--tx1);
+  color: var(--mm-accent);
   text-align: center;
   margin-bottom: 6px;
 }
@@ -2614,7 +2992,7 @@ body.fullscreen .statusbar {
         <button class="icon-btn" id="sidebarToggleBtn" title="Toggle sidebar (Tab)" aria-label="Toggle sidebar"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button>
         <span class="mm-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="title-block">
-          <div class="app-title">MetroMind AI</div>
+          <div class="app-title mm-wordmark">MetroMind AI</div>
           <div class="app-sub">Grid Lab · 2D</div>
         </div>
       </div>
@@ -2622,7 +3000,7 @@ body.fullscreen .statusbar {
         <button class="icon-btn" id="btnOpenCompare" title="Compare algorithms (X)" aria-label="Compare algorithms"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19V9m7 10V5m7 14v-7"/></svg></button>
         <button class="icon-btn" id="btnShowShortcuts" title="Keyboard shortcuts (?)" aria-label="Show shortcuts"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01m3.3 0h.01m3.3 0h.01m3.3 0h.01M8 14h8"/></svg></button>
         <button class="icon-btn" id="rpToggleBtn" title="Toggle log panel" aria-label="Toggle log panel"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 9h8m-8 3h8m-8 3h5"/></svg></button>
-        <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Light theme" aria-pressed="false"><svg class="header-icon theme-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 15A8.8 8.8 0 0 1 9 3.5 8.8 8.8 0 1 0 20.5 15Z"/></svg><svg class="header-icon theme-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+        <button type="button" class="mm-theme-trigger" id="theme-picker" title="Choose appearance" aria-label="Choose theme"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.4-3.4 1.4 1.4 0 0 1 1-2.4H18a3 3 0 0 0 2.9-3.3A9 9 0 0 0 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="15.5" cy="8" r="1"/></svg><span>Theme</span></button>
         <span class="hbadge" id="algoBadge" aria-live="polite">A* Search</span>
         <span class="hbadge blue" id="heurBadge" aria-live="polite">Manhattan</span>
       </div>
@@ -2965,6 +3343,348 @@ body.fullscreen .statusbar {
 
     <div id="dragGhost"></div>
     <script>
+/* Consistent select menus without changing the native values used by the app. */
+(function (scope) {
+  'use strict';
+  const instances = new Set();
+  const controls = new WeakMap();
+  const descriptions = {
+    astar: 'Balance route cost and distance ahead',
+    dijkstra: 'Find the lowest weighted travel cost',
+    bidir: 'Search from both endpoints',
+    dstar: 'Repair routes when the city changes',
+    theta: 'Connect visible points at any angle',
+    jps: 'Jump ahead on uniform terrain',
+    greedy: 'Prioritize proximity to the destination',
+    bfs: 'Find the fewest unweighted steps',
+    dfs: 'Explore one branch at a time'
+  };
+  let sequence = 0;
+  let current = null;
+  let listenersInstalled = false;
+
+  function enabled(option) {
+    return !option.disabled && !option.closest('optgroup')?.disabled;
+  }
+
+  function labelFor(select) {
+    const explicit = select.getAttribute('aria-label');
+    if (explicit) return explicit;
+    const labelled = select.getAttribute('aria-labelledby');
+    if (labelled) {
+      const text = labelled.split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' ').trim();
+      if (text) return text;
+    }
+    const label = select.labels?.[0];
+    if (label) {
+      // A wrapping label also contains its options and, once enhanced, its
+      // trigger. Only its actual label text belongs in the accessible name.
+      const clone = label.cloneNode(true);
+      clone.querySelectorAll('select,button,.metro-select').forEach(node => node.remove());
+      const text = clone.textContent.replace(/\s+/g, ' ').replace(/\s*\?\s*$/, '').trim();
+      if (text) return text;
+    }
+    return select.name || select.id || 'Choose an option';
+  }
+
+  function selectedIndex(instance) {
+    return instance.select.selectedIndex;
+  }
+
+  function visible(instance) {
+    return instance.select.isConnected && instance.trigger.getClientRects().length > 0 &&
+      !instance.select.parentElement.closest('[hidden],[aria-hidden="true"]');
+  }
+
+  function active(instance, index, scroll = true) {
+    if (index < 0 || !instance.select.options[index] || !enabled(instance.select.options[index])) return;
+    instance.active = index;
+    instance.rows.forEach((row, i) => row.classList.toggle('is-active', i === index));
+    instance.trigger.setAttribute('aria-activedescendant', instance.rows[index].id);
+    if (scroll) instance.rows[index].scrollIntoView({ block: 'nearest' });
+  }
+
+  function step(instance, direction) {
+    const options = Array.from(instance.select.options);
+    let index = instance.active;
+    for (let i = 0; i < options.length; i++) {
+      index = (index + direction + options.length) % options.length;
+      if (enabled(options[index])) { active(instance, index); return; }
+    }
+  }
+
+  function end(instance, last) {
+    const options = Array.from(instance.select.options);
+    const indices = options.map((_, i) => i);
+    if (last) indices.reverse();
+    const index = indices.find(i => enabled(options[i]));
+    if (index !== undefined) active(instance, index);
+  }
+
+  function position(instance) {
+    if (!current || current !== instance) return;
+    const rect = instance.trigger.getBoundingClientRect();
+    const viewport = scope.visualViewport;
+    const viewportWidth = viewport?.width || document.documentElement.clientWidth || scope.innerWidth;
+    const viewportHeight = viewport?.height || document.documentElement.clientHeight || scope.innerHeight;
+    const viewportLeft = viewport?.offsetLeft || 0, viewportTop = viewport?.offsetTop || 0;
+    const edge = 10, gap = 7;
+    const width = Math.max(1, Math.min(Math.max(200, rect.width), viewportWidth - edge * 2));
+    instance.menu.style.width = `${width}px`;
+    instance.menu.style.maxHeight = `${Math.min(420, viewportHeight - edge * 2)}px`;
+    instance.menu.style.left = `${Math.max(viewportLeft + edge, Math.min(rect.left, viewportLeft + viewportWidth - width - edge))}px`;
+    const desired = Math.min(instance.menu.scrollHeight, 420, viewportHeight - edge * 2);
+    const below = viewportTop + viewportHeight - rect.bottom - gap - edge;
+    const above = rect.top - gap - viewportTop - edge;
+    const useAbove = below < Math.min(desired, 230) && above > below;
+    const available = Math.max(64, useAbove ? above : below);
+    const height = Math.min(desired, available);
+    instance.menu.style.maxHeight = `${height}px`;
+    const top = useAbove ? rect.top - gap - height : rect.bottom + gap;
+    instance.menu.style.top = `${Math.max(viewportTop + edge, Math.min(top, viewportTop + viewportHeight - height - edge))}px`;
+    instance.menu.dataset.placement = useAbove ? 'above' : 'below';
+  }
+
+  function close(instance, restoreFocus = false) {
+    if (!instance) return;
+    instance.menu.remove();
+    instance.trigger.setAttribute('aria-expanded', 'false');
+    instance.trigger.removeAttribute('aria-activedescendant');
+    instance.host.classList.remove('is-open');
+    instance.buffer = '';
+    if (current === instance) current = null;
+    if (restoreFocus && visible(instance) && !instance.trigger.disabled) instance.trigger.focus();
+  }
+
+  function closeAll({ restoreFocus = false } = {}) {
+    if (current) close(current, restoreFocus);
+  }
+
+  function draw(instance) {
+    const select = instance.select;
+    instance.value.textContent = select.options[selectedIndex(instance)]?.label || 'Choose an option';
+    instance.trigger.disabled = select.disabled;
+    instance.trigger.setAttribute('aria-disabled', String(select.disabled));
+    instance.host.classList.toggle('is-disabled', select.disabled);
+    if (select.disabled && current === instance) close(instance);
+    if (current === instance) {
+      instance.rows.forEach((row, index) => {
+        const isSelected = index === selectedIndex(instance);
+        row.classList.toggle('is-selected', isSelected);
+        row.setAttribute('aria-selected', String(isSelected));
+      });
+    }
+  }
+
+  function renderOptions(instance) {
+    const menu = instance.menu;
+    menu.replaceChildren();
+    const caption = document.createElement('div');
+    caption.className = 'metro-select-caption';
+    caption.setAttribute('aria-hidden', 'true');
+    caption.textContent = instance.label;
+    menu.append(caption);
+    instance.rows = Array.from(instance.select.options).map((option, index) => {
+      const row = document.createElement('div');
+      row.className = 'metro-select-option';
+      row.id = `${instance.id}-option-${index}`;
+      row.dataset.index = String(index);
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', String(index === selectedIndex(instance)));
+      row.setAttribute('aria-disabled', String(!enabled(option)));
+      row.classList.toggle('is-selected', index === selectedIndex(instance));
+      const text = document.createElement('span');
+      text.className = 'metro-select-option-text';
+      const title = document.createElement('span');
+      title.className = 'metro-select-option-label';
+      title.textContent = option.label;
+      text.append(title);
+      const description = instance.select.id === 'algorithm' ? descriptions[option.value] : null;
+      if (description) {
+        const sub = document.createElement('span');
+        sub.className = 'metro-select-option-description';
+        sub.textContent = description;
+        text.append(sub);
+      }
+      const check = document.createElement('span');
+      check.className = 'metro-select-check';
+      check.setAttribute('aria-hidden', 'true');
+      check.textContent = '✓';
+      row.append(text, check);
+      menu.append(row);
+      return row;
+    });
+    menu.classList.toggle('is-rich', instance.select.id === 'algorithm');
+  }
+
+  function open(instance) {
+    if (instance.select.disabled || !visible(instance)) return;
+    closeAll();
+    renderOptions(instance);
+    const dialog = instance.select.closest('dialog[open]');
+    (dialog || document.body).append(instance.menu);
+    current = instance;
+    instance.host.classList.add('is-open');
+    instance.trigger.setAttribute('aria-expanded', 'true');
+    instance.trigger.focus();
+    position(instance);
+    const index = selectedIndex(instance);
+    if (index >= 0 && enabled(instance.select.options[index])) active(instance, index);
+    else end(instance, false);
+  }
+
+  function choose(instance, index) {
+    const option = instance.select.options[index];
+    if (!option || !enabled(option)) return;
+    const changed = selectedIndex(instance) !== index;
+    instance.select.selectedIndex = index;
+    draw(instance);
+    // Restore focus before dispatch: a grid-size handler can close the entire
+    // settings panel, and its own focus handoff must remain the final one.
+    close(instance, true);
+    if (changed) instance.select.dispatchEvent(new Event('change', { bubbles: true }));
+    draw(instance);
+  }
+
+  function typeahead(instance, key) {
+    const now = Date.now();
+    instance.buffer = now - instance.typedAt > 700 ? key : instance.buffer + key;
+    instance.typedAt = now;
+    let query = instance.buffer.toLocaleLowerCase();
+    if (query.length > 1 && Array.from(query).every(character => character === query[0])) query = query[0];
+    const options = Array.from(instance.select.options);
+    for (let offset = 1; offset <= options.length; offset++) {
+      const index = (instance.active + offset + options.length) % options.length;
+      if (enabled(options[index]) && options[index].label.trim().toLocaleLowerCase().startsWith(query)) { active(instance, index); break; }
+    }
+  }
+
+  function keyboard(instance, event) {
+    if (instance.select.disabled) return;
+    const isOpen = current === instance, key = event.key;
+    if (event.ctrlKey || event.metaKey || (event.altKey && key !== 'ArrowDown' && key !== 'ArrowUp')) return;
+    if (key === 'Tab') { if (isOpen) { event.stopPropagation(); close(instance); } return; }
+    if (key === 'Escape') {
+      if (isOpen) { event.preventDefault(); event.stopPropagation(); close(instance, true); }
+      return;
+    }
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' '].includes(key)) {
+      event.preventDefault(); event.stopPropagation();
+      if (!isOpen) {
+        open(instance);
+        if (key === 'Home' || key === 'End') end(instance, key === 'End');
+        return;
+      }
+      if (key === 'ArrowDown' || key === 'ArrowUp') step(instance, key === 'ArrowDown' ? 1 : -1);
+      else if (key === 'Home' || key === 'End') end(instance, key === 'End');
+      else choose(instance, instance.active);
+      return;
+    }
+    if (key.length === 1) {
+      event.preventDefault(); event.stopPropagation();
+      if (!isOpen) open(instance);
+      typeahead(instance, key);
+    }
+  }
+
+  function install(select) {
+    if (controls.has(select) || select.multiple || select.size > 1) return;
+    const id = select.id || `metro-select-${++sequence}`;
+    const label = labelFor(select);
+    let host = select.parentElement;
+    if (!host.classList.contains('select-wrap')) {
+      host = document.createElement('span');
+      select.parentElement.insertBefore(host, select);
+      host.append(select);
+    }
+    host.classList.add('metro-select');
+    host.dataset.selectId = select.id;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.id = `${id}-trigger`;
+    trigger.className = 'metro-select-trigger';
+    trigger.setAttribute('role', 'combobox');
+    trigger.setAttribute('aria-label', label);
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', `${id}-listbox`);
+    const value = document.createElement('span');
+    value.className = 'metro-select-value';
+    const chevron = document.createElement('span');
+    chevron.className = 'metro-select-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    trigger.append(value, chevron);
+    const menu = document.createElement('div');
+    menu.id = `${id}-listbox`;
+    menu.className = 'metro-select-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', `${label} options`);
+    menu.dataset.selectId = select.id;
+    const instance = { id, label, select, host, trigger, value, menu, rows: [], active: -1, buffer: '', typedAt: 0 };
+    trigger.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); current === instance ? close(instance, true) : open(instance); });
+    trigger.addEventListener('keydown', event => keyboard(instance, event));
+    menu.addEventListener('pointerdown', event => event.preventDefault());
+    menu.addEventListener('click', event => { const row = event.target.closest('.metro-select-option'); if (row && menu.contains(row)) { event.stopPropagation(); choose(instance, Number(row.dataset.index)); } });
+    menu.addEventListener('pointermove', event => { const row = event.target.closest('.metro-select-option'); if (row && menu.contains(row)) active(instance, Number(row.dataset.index), false); });
+    select.addEventListener('change', () => draw(instance));
+    select.addEventListener('focus', () => trigger.focus());
+    Array.from(select.labels || []).forEach(labelElement => labelElement.addEventListener('click', event => {
+      if (event.target === select || !host.contains(event.target)) { event.preventDefault(); if (!select.disabled) trigger.focus(); }
+    }));
+    host.append(trigger);
+    // Apply hiding only after the replacement is ready, retaining the normal
+    // native control whenever enhancement is not available.
+    select.classList.add('metro-select-native');
+    select.setAttribute('aria-hidden', 'true');
+    select.tabIndex = -1;
+    controls.set(select, instance); instances.add(instance);
+    if (scope.MutationObserver) {
+      instance.observer = new MutationObserver(() => draw(instance));
+      instance.observer.observe(select, { attributes: true, attributeFilter: ['disabled'] });
+    }
+    draw(instance);
+  }
+
+  function prune() {
+    for (const instance of instances) if (!instance.select.isConnected) {
+      close(instance); instance.observer?.disconnect(); instances.delete(instance); controls.delete(instance.select);
+    }
+  }
+
+  function installListeners() {
+    if (listenersInstalled) return;
+    listenersInstalled = true;
+    document.addEventListener('pointerdown', event => { if (current && !current.host.contains(event.target) && !current.menu.contains(event.target)) close(current); }, true);
+    document.addEventListener('focusin', event => { if (current && event.target !== current.trigger && !current.menu.contains(event.target)) close(current); }, true);
+    document.addEventListener('scroll', event => { if (current && event.target !== current.menu && !current.menu.contains(event.target)) close(current); }, true);
+    document.addEventListener('close', () => closeAll(), true);
+    document.addEventListener('cancel', () => closeAll(), true);
+    const reposition = () => {
+      if (!current) return;
+      if (!visible(current) || current.select.disabled) close(current);
+      else position(current);
+    };
+    scope.addEventListener('resize', reposition);
+    scope.visualViewport?.addEventListener('resize', reposition);
+  }
+
+  function init(root = document) {
+    prune(); installListeners();
+    if (root.matches?.('select')) install(root);
+    root.querySelectorAll('select').forEach(install);
+    sync(root);
+  }
+
+  function sync(root = document) {
+    prune();
+    for (const instance of instances) if (root === document || root === instance.select || root.contains(instance.select)) draw(instance);
+    if (current && !visible(current)) close(current);
+  }
+
+  scope.MetroSelect = { init, sync, closeAll };
+})(globalThis);
+    </script>
+    <script>
 (() => {
   // js/rush-hour.js
   (() => {
@@ -2985,10 +3705,13 @@ body.fullscreen .statusbar {
       concrete: "#B8B4AA",
       brick: "#8B6455",
       foliage: "#52654A",
-      streetlight: "#F0C27B",
-      route: "#9CE7C6",
-      delay: "#D5B982",
-      closure: "#D97770"
+      streetlight: "#FFC689",
+      route: "#A7C7FF",
+      routeGlow: "#DDEBFF",
+      routeEdge: "#344E81",
+      visited: "#547CAF",
+      delay: "#E9B77A",
+      closure: "#E99787"
     });
     const phases = Object.freeze({
       clear: { label: "15:45 · Clear", queues: [0, 0], description: "Central Avenue is moving freely." },
@@ -3082,80 +3805,61 @@ body.fullscreen .statusbar {
     info: "ℹ"
   };
   function getColors() {
-    const isDark = document.documentElement.getAttribute("data-theme") !== "light";
-    if (isDark)
-      return {
-        [EMPTY]: "#111f1c",
-        [WALL]: "#1a2b27",
-        wallStroke: "#39544a",
-        [START]: "#9ce7c6",
-        [GOAL]: "#dba7bf",
-        [OPEN]: "rgba(213,185,130,0.83)",
-        frontierStroke: "rgba(213,185,130,0.55)",
-        [CLOSED]: "rgba(77,148,131,0.52)",
-        closedStroke: "rgba(92,175,153,0.55)",
-        [PATH]: "#9ce7c6",
-        [HIGHWAY]: "#3d5246",
-        highwayStroke: "#6c9481",
-        [TRAFFIC]: "#67563c",
-        trafficStroke: "#9b8057",
-        [MUD]: "#47424c",
-        mudStroke: "#7f758b",
-        grid: "#1b2e28",
-        gridStroke: "rgba(130,174,155,0.15)",
-        pathLine: "rgba(156,231,198,0.95)"
-      };
+    const theme = globalThis.MetroTheme;
+    const palette = theme.colors();
     return {
-      [EMPTY]: "#e8f0f8",
-      [WALL]: "#1e3a50",
-      wallStroke: "#2a5070",
-      [START]: "#00956a",
-      [GOAL]: "#d63050",
-      [OPEN]: "rgba(210,140,0,0.7)",
-      frontierStroke: "rgba(180,110,0,0.4)",
-      [CLOSED]: "rgba(0,120,200,0.15)",
-      closedStroke: "rgba(0,120,200,0.4)",
-      [PATH]: "#00956a",
-      [HIGHWAY]: "rgba(0,180,220,0.2)",
-      highwayStroke: "rgba(0,180,220,0.5)",
-      [TRAFFIC]: "rgba(220,110,0,0.25)",
-      trafficStroke: "rgba(220,110,0,0.5)",
-      [MUD]: "rgba(100,60,20,0.3)",
-      mudStroke: "rgba(100,60,20,0.6)",
-      grid: "rgba(0,120,180,0.05)",
-      gridStroke: "rgba(0,120,180,0.12)",
-      pathLine: "rgba(0,149,106,0.9)"
+      [EMPTY]: palette.road,
+      [WALL]: palette.wall,
+      wallStroke: theme.mix(palette.wall, palette.background, 0.45),
+      [START]: palette.route,
+      [GOAL]: palette.closure,
+      [OPEN]: palette.delay + "c9",
+      frontierStroke: palette.delay + "af",
+      [CLOSED]: palette.visited + (palette.light ? "85" : "a0"),
+      closedStroke: palette.visited,
+      [PATH]: palette.route,
+      [HIGHWAY]: theme.mix(palette.road, palette.route, 0.25),
+      highwayStroke: theme.mix(palette.road, palette.route, 0.55),
+      [TRAFFIC]: theme.mix(palette.road, palette.delay, 0.36),
+      trafficStroke: palette.delay,
+      [MUD]: theme.mix(palette.road, "#846D59", 0.32),
+      mudStroke: "#9B826E",
+      grid: palette.grid,
+      gridStroke: palette.text + "20",
+      pathLine: palette.route + "F2",
+      routeGlow: palette.routeGlow,
+      delay: palette.delay
     };
   }
   var PORTRAIT_CONFIGS = {
     dstarlite: {
       label: "D* LITE",
-      col: "#d5b982",
-      col2: "#9ce7c6",
+      col: "#e9b77a",
+      col2: "#a7c7ff",
       style: "bidir"
     },
     astar: {
       label: "A* SEARCH",
-      col: "#9ce7c6",
-      col2: "#85b5c3",
+      col: "#a7c7ff",
+      col2: "#8eaccf",
       style: "wave"
     },
     dijkstra: {
       label: "DIJKSTRA",
-      col: "#85b5c3",
+      col: "#8eaccf",
       col2: "#b5a2dd",
       style: "rings"
     },
     greedy: {
       label: "GREEDY BFS",
-      col: "#d5b982",
+      col: "#e9b77a",
       col2: "#dba7bf",
       style: "arrow"
     },
     bfs: {
       label: "BREADTH-FIRST",
-      col: "#85b5c3",
-      col2: "#9ce7c6",
+      col: "#8eaccf",
+      col2: "#a7c7ff",
       style: "layers"
     },
     dfs: {
@@ -3166,20 +3870,20 @@ body.fullscreen .statusbar {
     },
     bidirectional: {
       label: "BIDIR. A*",
-      col: "#9ce7c6",
+      col: "#a7c7ff",
       col2: "#dba7bf",
       style: "bidir"
     },
     jps: {
       label: "JUMP PT SEARCH",
-      col: "#9ce7c6",
-      col2: "#d5b982",
+      col: "#a7c7ff",
+      col2: "#e9b77a",
       style: "jump"
     },
     thetastar: {
       label: "THETA*",
       col: "#b5a2dd",
-      col2: "#85b5c3",
+      col2: "#8eaccf",
       style: "angle"
     }
   };
@@ -3211,12 +3915,7 @@ body.fullscreen .statusbar {
   var autoScroll = true;
   var toastTimer = null;
   var sparkData = { nodes: [], path: [], open: [], cost: [] };
-  var sparkColors = {
-    nodes: "rgba(156,231,198,",
-    path: "rgba(133,181,195,",
-    open: "rgba(213,185,130,",
-    cost: "rgba(167,139,250,"
-  };
+  var colorBase = (hex) => "rgba(" + [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(",") + ",";
   var portraitFrame = null;
   var portraitT = 0;
   var _effChartWidth = 0;
@@ -3259,7 +3958,7 @@ body.fullscreen .statusbar {
     if (label) label.textContent = Math.round(pct * 100) + "%";
     if (pstatus && statusText) pstatus.textContent = statusText;
   }
-  function drawSparkline(canvasId, data, colorBase) {
+  function drawSparkline(canvasId, data, colorBase2) {
     const cvs = document.getElementById(canvasId);
     if (!cvs || data.length < 2) return;
     const w = cvs.parentElement.clientWidth, h = 22;
@@ -3274,14 +3973,14 @@ body.fullscreen .statusbar {
       const y = h - v / max * (h - 1);
       i === 0 ? sctx.moveTo(x, y) : sctx.lineTo(x, y);
     });
-    sctx.strokeStyle = colorBase + "0.9)";
+    sctx.strokeStyle = colorBase2 + "0.9)";
     sctx.lineWidth = 1;
     sctx.stroke();
     sctx.lineTo(w, h);
     sctx.lineTo(0, h);
     const grd = sctx.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, colorBase + "0.35)");
-    grd.addColorStop(1, colorBase + "0)");
+    grd.addColorStop(0, colorBase2 + "0.35)");
+    grd.addColorStop(1, colorBase2 + "0)");
     sctx.fillStyle = grd;
     sctx.fill();
   }
@@ -3294,10 +3993,15 @@ body.fullscreen .statusbar {
     push(sparkData.path, p);
     push(sparkData.open, o);
     push(sparkData.cost, c);
-    drawSparkline("sparkNodes", sparkData.nodes, sparkColors.nodes);
-    drawSparkline("sparkPath", sparkData.path, sparkColors.path);
-    drawSparkline("sparkOpen", sparkData.open, sparkColors.open);
-    drawSparkline("sparkCost", sparkData.cost, sparkColors.cost);
+    refreshAppearanceCharts();
+  }
+  function refreshAppearanceCharts() {
+    const palette = globalThis.MetroTheme.colors();
+    drawSparkline("sparkNodes", sparkData.nodes, colorBase(palette.route));
+    drawSparkline("sparkPath", sparkData.path, colorBase(globalThis.MetroTheme.active.secondary));
+    drawSparkline("sparkOpen", sparkData.open, colorBase(palette.delay));
+    drawSparkline("sparkCost", sparkData.cost, colorBase("#A78BFA"));
+    drawEffChart();
   }
   function clearSparklines() {
     Object.keys(sparkData).forEach((k) => sparkData[k] = []);
@@ -3350,8 +4054,8 @@ body.fullscreen .statusbar {
     }
     if (effData.length < 2) return;
     const max = Math.max(...effData) || 1;
-    const isDark = document.documentElement.getAttribute("data-theme") !== "light";
-    const col = isDark ? "rgba(156,231,198," : "rgba(0,149,106,";
+    const isDark = !globalThis.MetroTheme.colors().light;
+    const col = "rgba(" + [1, 3, 5].map((index) => parseInt(globalThis.MetroTheme.colors().route.slice(index, index + 2), 16)).join(",") + ",";
     effCtx.clearRect(0, 0, w, h);
     effCtx.beginPath();
     effCtx.moveTo(0, h);
@@ -3385,7 +4089,9 @@ body.fullscreen .statusbar {
     cvs.width = w;
     cvs.height = h;
     const pc = cvs.getContext("2d");
-    const cfg = PORTRAIT_CONFIGS[algo] || PORTRAIT_CONFIGS.astar;
+    const cfg = { ...PORTRAIT_CONFIGS[algo] || PORTRAIT_CONFIGS.astar };
+    const palette = globalThis.MetroTheme.colors();
+    for (const key of ["col", "col2"]) if (cfg[key] === "#a7c7ff") cfg[key] = palette.route;
     const label = document.getElementById("portraitLabel");
     if (label) label.textContent = cfg.label;
     function draw2() {
@@ -3472,7 +4178,7 @@ body.fullscreen .statusbar {
         if (Math.abs(p1 - p2) < 12) {
           pc.beginPath();
           pc.arc(w / 2, h / 2, 8, 0, Math.PI * 2);
-          pc.fillStyle = "rgba(213,185,130,0.8)";
+          pc.fillStyle = "rgba(233,183,122,0.8)";
           pc.fill();
         }
       } else if (cfg.style === "jump") {
@@ -3678,11 +4384,7 @@ body.fullscreen .statusbar {
     }
   }
   function toggleTheme(drawGridCallback) {
-    const cur = document.documentElement.getAttribute("data-theme");
-    const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    const btn = document.getElementById("themeBtn");
-    if (btn) btn.setAttribute("aria-pressed", String(next === "light"));
+    globalThis.MetroTheme.apply(globalThis.MetroTheme.active.mode === "light" ? "blue-hour" : "light");
     if (drawGridCallback) drawGridCallback();
   }
 
@@ -3787,7 +4489,7 @@ body.fullscreen .statusbar {
       }
       rctx.beginPath();
       rctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-      rctx.strokeStyle = `rgba(156,231,198,${rp.alpha})`;
+      rctx.strokeStyle = `rgba(167,199,255,${rp.alpha})`;
       rctx.lineWidth = 1.5 * (1 - rp.t);
       rctx.stroke();
     }
@@ -3798,7 +4500,7 @@ body.fullscreen .statusbar {
     dragGhost.textContent = emoji;
     dragGhost.style.display = "flex";
     dragGhost.style.borderColor = color || "var(--accent)";
-    dragGhost.style.boxShadow = `0 0 18px ${color || "rgba(156,231,198,0.5)"}`;
+    dragGhost.style.boxShadow = `0 0 18px ${color || "rgba(167,199,255,0.5)"}`;
     ghostVisible = true;
   }
   function hideGhost() {
@@ -3844,7 +4546,7 @@ body.fullscreen .statusbar {
       rctx.beginPath();
       rctx.moveTo((p.c + 0.5) * sx, (p.r + 0.5) * sy);
       rctx.lineTo((q.c + 0.5) * sx, (q.r + 0.5) * sy);
-      rctx.strokeStyle = `rgba(213,185,130,${wave * 0.8})`;
+      rctx.strokeStyle = `rgba(233,183,122,${wave * 0.8})`;
       rctx.lineWidth = 3;
       rctx.stroke();
     }
@@ -3854,15 +4556,15 @@ body.fullscreen .statusbar {
     const ax = (A.c + 0.5 + (B.c - A.c) * frac) * sx;
     const ay = (A.r + 0.5 + (B.r - A.r) * frac) * sy;
     const grd = rctx.createRadialGradient(ax, ay, 0, ax, ay, sx * 1.5);
-    grd.addColorStop(0, "rgba(213,185,130,0.5)");
-    grd.addColorStop(1, "rgba(213,185,130,0)");
+    grd.addColorStop(0, "rgba(233,183,122,0.5)");
+    grd.addColorStop(1, "rgba(233,183,122,0)");
     rctx.beginPath();
     rctx.arc(ax, ay, sx * 1.5, 0, Math.PI * 2);
     rctx.fillStyle = grd;
     rctx.fill();
     rctx.beginPath();
     rctx.arc(ax, ay, Math.max(3, sx * 0.35), 0, Math.PI * 2);
-    rctx.fillStyle = "#d5b982";
+    rctx.fillStyle = "#e9b77a";
     rctx.fill();
     rctx.strokeStyle = "#fff";
     rctx.lineWidth = 1;
@@ -3878,15 +4580,9 @@ body.fullscreen .statusbar {
     ctx.fillStyle = C[EMPTY];
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const showCost = document.getElementById("showCost")?.checked || searchState2 && !searchState2.done;
-    const isDarkMode = document.documentElement.getAttribute("data-theme") !== "light";
+    const isDarkMode = !globalThis.MetroTheme.colors().light;
     const fogActive = searchState2 && !searchState2.done;
     const trafficPhase = terrainGrid.trafficPhase;
-    if (trafficPhase && isDarkMode) {
-      C[EMPTY] = RushHour.colors.asphalt;
-      C[WALL] = "#55514b";
-      C.wallStroke = "#403c38";
-      C[GOAL] = RushHour.colors.closure;
-    }
     function drawTerrain(r, c, x, y) {
       const t = terrainGrid[r] && terrainGrid[r][c];
       if (!t) return;
@@ -3933,7 +4629,7 @@ body.fullscreen .statusbar {
           ctx.fillRect(x, y, CELL, CELL);
           drawTerrain(r, c, x, y);
           if (fogActive) {
-            ctx.fillStyle = isDarkMode ? "rgba(16,22,23,0.45)" : "rgba(224,236,248,0.5)";
+            ctx.fillStyle = isDarkMode ? "rgba(11,17,28,0.45)" : "rgba(224,236,248,0.5)";
             ctx.fillRect(x, y, CELL, CELL);
           }
           if (!terrainGrid[r][c]) {
@@ -3956,10 +4652,7 @@ body.fullscreen .statusbar {
           if (nd && nd.f > 0) {
             const h0 = heuristic(startNode, goalNode) || 1;
             const heat = Math.min(1, nd.f / (h0 * 3));
-            const r1 = Math.round(0 + heat * 247);
-            const g1 = Math.round(184 - heat * 54);
-            const b1 = Math.round(255 - heat * 206);
-            ctx.fillStyle = `rgba(${r1},${g1},${b1},${isDarkMode ? 0.45 : 0.35})`;
+            ctx.fillStyle = globalThis.MetroTheme.mix(C.closedStroke, C.delay, heat) + (isDarkMode ? "73" : "59");
           } else {
             ctx.fillStyle = C[CLOSED];
           }
@@ -4019,7 +4712,7 @@ body.fullscreen .statusbar {
         if (trafficPhase && s !== WALL) {
           const queue = RushHour.queueAt(r, c, trafficPhase);
           if (queue || RushHour.isSignal(r, c)) {
-            ctx.fillStyle = queue ? RushHour.colors.delay : RushHour.colors.streetlight;
+            ctx.fillStyle = queue ? C.delay : RushHour.colors.streetlight;
             const width = Math.max(2, CELL * (queue || 2) / 8);
             ctx.fillRect(x + (CELL - width) / 2, y + CELL * 0.76, width, Math.max(2, CELL * 0.13));
           }
@@ -4028,7 +4721,7 @@ body.fullscreen .statusbar {
     }
     if (searchState2 && !searchState2.done && searchState2.livePath && searchState2.livePath.length > 1) {
       const lp = searchState2.livePath;
-      ctx.strokeStyle = isDarkMode ? "rgba(213,185,130,0.5)" : "rgba(180,110,0,0.5)";
+      ctx.strokeStyle = isDarkMode ? "rgba(233,183,122,0.5)" : "rgba(180,110,0,0.5)";
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -4056,7 +4749,7 @@ body.fullscreen .statusbar {
       ctx.shadowBlur = 4;
       ctx.stroke();
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = isDarkMode ? "rgba(199,246,225,0.82)" : "rgba(200,130,20,0.92)";
+      ctx.strokeStyle = C.routeGlow;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.strokeStyle = "rgba(255,255,255,0.5)";
@@ -5088,7 +5781,7 @@ body.fullscreen .statusbar {
     const min = Math.min(...data);
     const max = Math.max(...data);
     const range = max - min || 1;
-    const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+    const isDark = !globalThis.MetroTheme.colors().light;
     sctx.beginPath();
     sctx.moveTo(0, h);
     data.forEach((v, i) => {
@@ -5134,7 +5827,7 @@ body.fullscreen .statusbar {
   function drawRLOverlay(ctx2, CELL2, ROWS2, COLS2, grid2, allowDiagonals2 = false) {
     if (!rlAgent || rlAgent.qTable.size === 0) return;
     const actions = getRLActions(allowDiagonals2);
-    const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+    const isDark = !globalThis.MetroTheme.colors().light;
     let qMin = Infinity, qMax = -Infinity;
     for (let r = 0; r < ROWS2; r++) {
       for (let c = 0; c < COLS2; c++) {
@@ -5662,8 +6355,8 @@ body.fullscreen .statusbar {
       });
     function frame() {
       ctx2.clearRect(0, 0, c.width, c.height);
-      const isDark = document.documentElement.getAttribute("data-theme") !== "light";
-      const col = isDark ? "156,231,198" : "0,140,100";
+      const input = globalThis.MetroTheme.colors().route;
+      const col = [1, 3, 5].map((index) => parseInt(input.slice(index, index + 2), 16)).join(",");
       const target = searchActive ? 1 : 0;
       searchIntensity += (target - searchIntensity) * 0.04;
       const speedMul = 1 + searchIntensity * 5;
@@ -5718,6 +6411,11 @@ body.fullscreen .statusbar {
   var pathAnimInterval = null;
   var historyPreview = null;
   function init() {
+    globalThis.MetroTheme.init(() => {
+      startPortrait(currentAlgorithm);
+      refreshAppearanceCharts();
+      draw();
+    });
     setGridDims(COLS_INITIAL, ROWS_INITIAL);
     initGrid();
     resizeCanvas(draw);
@@ -5737,6 +6435,7 @@ body.fullscreen .statusbar {
     if (RushHour.isPhase(phase)) loadRushHour(phase);
     else showOnboarding();
     updateRLStats();
+    globalThis.MetroSelect?.init();
   }
   function draw() {
     _drawGrid(historyPreview ? null : searchState, historyPreview ? null : lastSolutionPath, historyPreview || grid);
@@ -6108,8 +6807,13 @@ body.fullscreen .statusbar {
     const phase = terrainGrid.trafficPhase;
     const controls = document.getElementById("rushHourControls");
     controls.hidden = !phase;
-    if (!phase) return;
-    document.getElementById("rushHourPhase").value = phase;
+    if (!phase) {
+      globalThis.MetroSelect?.sync();
+      return;
+    }
+    const field = document.getElementById("rushHourPhase");
+    field.value = phase;
+    globalThis.MetroSelect?.sync(field);
     document.getElementById("rushHourDescription").textContent = RushHour.phases[phase].description;
     updateRushHourReadout();
   }
@@ -6222,7 +6926,6 @@ body.fullscreen .statusbar {
     document.getElementById("sidebarBackdrop")?.addEventListener("click", closeSidebarMobile);
     document.getElementById("rpToggleBtn")?.addEventListener("click", () => toggleRightPanel(() => resizeCanvas(draw)));
     document.getElementById("rpToggle")?.addEventListener("click", () => toggleRightPanel(() => resizeCanvas(draw)));
-    document.getElementById("themeBtn")?.addEventListener("click", () => toggleTheme(draw));
     document.getElementById("btnOnboardingStart")?.addEventListener("click", () => dismissOnboarding(false));
     document.getElementById("btnOnboardingSkip")?.addEventListener("click", () => dismissOnboarding(true));
     document.getElementById("btnOpenCompare")?.addEventListener("click", openCompare2);
@@ -6442,7 +7145,7 @@ body.fullscreen .statusbar {
     draw();
   }
   function handleKeydown(e) {
-    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.closest?.(".metro-select-trigger")) return;
     if (e.code === "Tab") {
       e.preventDefault();
       toggleSidebar(() => resizeCanvas(draw));

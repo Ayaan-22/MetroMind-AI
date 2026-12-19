@@ -24,9 +24,8 @@ export function startBackground() {
     });
   function frame() {
     ctx.clearRect(0, 0, c.width, c.height);
-    const isDark =
-      document.documentElement.getAttribute("data-theme") !== "light";
-    const col = isDark ? "156,231,198" : "0,140,100";
+    const input = globalThis.MetroTheme.colors().route;
+    const col = [1, 3, 5].map(index => parseInt(input.slice(index, index + 2), 16)).join(',');
     // Ease intensity
     const target = searchActive ? 1 : 0;
     searchIntensity += (target - searchIntensity) * 0.04;

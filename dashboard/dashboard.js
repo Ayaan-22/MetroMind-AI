@@ -17,13 +17,12 @@
   const lightingButton = byId('city-light');
   const compassButton = byId('city-north');
   const lightingModes = [
-    { mode: 'day', label: 'Day', icon: 'sun', ambient: .8, sun: 1.72, rim: .4, exposure: 1.1 },
-    { mode: 'dusk', label: 'Dusk', icon: 'dusk', ambient: .66, sun: 1.7, rim: .66, exposure: 1.24 },
-    { mode: 'night', label: 'Night', icon: 'moon', ambient: .44, sun: .38, rim: .65, exposure: 1.2 }
+    { mode: 'dusk', label: 'Blue hour', icon: 'dusk' },
+    { mode: 'night', label: 'Night', icon: 'moon' },
+    { mode: 'day', label: 'Daylight', icon: 'sun' }
   ];
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(pointer: coarse)');
-  const terrain = [rushHour.colors.asphalt, '#53504a', '#41484e', '#67563c', '#47424c'];
   const statusLabels = {
     preview: 'Route preview',
     running: 'Searching both views',
@@ -50,6 +49,8 @@
   function drawGrid() {
     const context = gridContext;
     if (!context) return;
+    const palette = MetroTheme.colors();
+    const terrain = [palette.road, palette.wall, palette.visited, '#67563c', '#47424c'];
     const { width, height } = byId('grid-preview').getBoundingClientRect();
     if (!width || !height) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -60,7 +61,7 @@
       gridCanvas.height = pixelsHigh;
     }
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.fillStyle = '#151c1e';
+    context.fillStyle = palette.surface;
     context.fillRect(0, 0, width, height);
 
     const tileHeight = Math.floor(Math.min((height - 31) / grid.size, (width - 42) / grid.size));
@@ -83,26 +84,26 @@
       context.lineTo(width, line + .5);
     }
     context.lineWidth = 1;
-    context.strokeStyle = '#1b2e28';
+    context.strokeStyle = palette.grid;
     context.stroke();
 
-    context.fillStyle = '#12211d';
+    context.fillStyle = palette.background;
     context.fillRect(left - 2, top - 2, spanX + 3, spanY + 3);
     for (let i = 0; i < grid.count; i++) {
-      context.fillStyle = session.frontier.has(i) ? '#d5b982' : session.visited.has(i) ? '#4d9483' : terrain[grid.types[i]];
+      context.fillStyle = session.frontier.has(i) ? palette.delay : session.visited.has(i) ? palette.visited : terrain[grid.types[i]];
       context.fillRect(x(i), y(i), tileWidth - .75, tileHeight - .75);
       const queued = grid.queueVehicles(i);
       if (queued || grid.isTrafficSignal(i)) {
-        context.fillStyle = queued ? rushHour.colors.delay : rushHour.colors.streetlight;
+        context.fillStyle = queued ? palette.delay : rushHour.colors.streetlight;
         const width = Math.max(2, tileWidth * (queued || 2) / 8);
         context.fillRect(x(i) + (tileWidth - width) / 2, y(i) + tileHeight * .72, width, Math.max(1, tileHeight * .14));
       }
     }
-    context.strokeStyle = '#54706e';
+    context.strokeStyle = palette.labelBorder;
     context.strokeRect(left - 1.5, top - 1.5, spanX + 2, spanY + 2);
 
     context.font = '10px Consolas, monospace';
-    context.fillStyle = '#849d9c';
+    context.fillStyle = palette.muted;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     for (let cell = 5; cell <= grid.size; cell += 5) {
@@ -123,19 +124,19 @@
       context.lineJoin = 'round';
       context.lineCap = 'round';
       context.lineWidth = Math.max(2.1, tileHeight * .37);
-      context.strokeStyle = '#9ce7c6';
-      context.shadowColor = '#70caab';
+      context.strokeStyle = palette.route;
+      context.shadowColor = palette.routeEdge;
       context.shadowBlur = 7;
       context.stroke();
       context.shadowBlur = 0;
     }
 
-    for (const [index, color] of [[grid.start, rushHour.colors.route], [grid.goal, rushHour.colors.closure]]) {
+    for (const [index, color] of [[grid.start, palette.route], [grid.goal, palette.closure]]) {
       context.beginPath();
       context.arc(x(index) + (tileWidth - .75) / 2, y(index) + (tileHeight - .75) / 2, Math.max(3.2, tileHeight * .62), 0, Math.PI * 2);
       context.fillStyle = color;
       context.fill();
-      context.strokeStyle = '#101b23';
+      context.strokeStyle = palette.background;
       context.stroke();
     }
   }
@@ -258,12 +259,16 @@
     city?.destroy();
     city = null;
     cityCanvas.hidden = true;
-    byId('city-snapshot').hidden = false;
+    byId('city-loading').hidden = true;
+    byId('city-preview').setAttribute('aria-busy', 'false');
+    const snapshot = byId('city-snapshot');
+    if (!snapshot.getAttribute('src')) snapshot.src = snapshot.dataset.src;
+    snapshot.hidden = false;
     byId('city-tools').hidden = true;
     byId('city-snapshot-label').hidden = false;
     updateDemoAvailability();
     if (!gridContext) stop();
-    setState(state);
+    if (session) setState(state);
   }
 
   function updateDemoAvailability() {
@@ -279,21 +284,17 @@
     if (!city) return;
     const lighting = lightingModes[lightingIndex];
     city.setMode(lighting.mode);
-    city.hemi.intensity = lighting.ambient;
-    city.sun.intensity = lighting.sun;
-    city.rim.intensity = lighting.rim;
-    city.renderer.toneMappingExposure = lighting.exposure;
-    const next = lightingModes[(lightingIndex + 1) % lightingModes.length].mode;
+    const next = lightingModes[(lightingIndex + 1) % lightingModes.length].label;
     lightingButton.querySelector('use').setAttribute('href', '#i-' + lighting.icon);
-    lightingButton.title = lighting.label + ' lighting · Change to ' + next;
-    lightingButton.setAttribute('aria-label', lighting.label + ' lighting. Change to ' + next + '.');
+    lightingButton.title = lighting.label + ' · Switch to ' + next;
+    lightingButton.setAttribute('aria-label', lighting.label + ' lighting. Switch to ' + next + '.');
   }
 
   function resizeCity() {
     if (!city) return;
     const { clientWidth: width, clientHeight: height } = byId('city-preview');
     if (!width || !height) return;
-    city.camera.zoom = width >= 560 ? 1.1 : 1.02;
+    city.camera.zoom = width >= 560 ? 1.22 : 1.02;
     if (width !== city.width || height !== city.height) city.resize(width, height);
     else city.camera.updateProjectionMatrix();
   }
@@ -307,7 +308,7 @@
       city.setTraffic(true);
       city.setGrid(grid);
       city.setLayer('search');
-      city.gridLines.material.opacity = .28;
+      city.gridLines.material.opacity = .15;
       city.sun.position.set(-24, 28, 12);
       applyLighting();
       city.setTool('view');
@@ -324,6 +325,12 @@
       updateCompass();
       setMotion(motionPaused);
       updateDrag();
+      city.setSearch(session.visited, session.frontier, session.path);
+      // The loading overlay stays on top until a frame with the selected theme
+      // and current route has actually been rendered.
+      city.renderer.render(city.scene, city.camera);
+      byId('city-loading').hidden = true;
+      byId('city-preview').setAttribute('aria-busy', 'false');
       byId('city-snapshot').hidden = true;
       byId('city-tools').hidden = false;
     } catch {
@@ -380,14 +387,24 @@
     if (document.hidden && state === 'running') toggleSearch();
   });
 
-  initCity();
+  MetroTheme.init(() => {
+    city?.applyTheme();
+    drawGrid();
+  });
   updateTraffic();
   if (gridContext) {
     gridCanvas.hidden = false;
     byId('grid-snapshot').hidden = true;
+  } else {
+    const snapshot = byId('grid-snapshot');
+    snapshot.src = snapshot.dataset.src;
+    snapshot.hidden = false;
   }
+  byId('grid-loading').hidden = true;
+  byId('grid-preview').setAttribute('aria-busy', 'false');
+  initCity();
   updateDemoAvailability();
-  window.MetroSelect?.init(algorithm);
+  window.MetroSelect?.init();
   const resize = new ResizeObserver(() => {
     drawGrid();
     resizeCity();

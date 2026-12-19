@@ -385,7 +385,7 @@ export function drawRLConvergenceChart() {
   const min = Math.min(...data);
   const max = Math.max(...data);
   const range = max - min || 1;
-  const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+  const isDark = !globalThis.MetroTheme.colors().light;
 
   sctx.beginPath();
   sctx.moveTo(0, h);
@@ -436,7 +436,7 @@ export function clearRLConvergenceChart() {
 export function drawRLOverlay(ctx, CELL, ROWS, COLS, grid, allowDiagonals = false) {
   if (!rlAgent || rlAgent.qTable.size === 0) return;
   const actions = getRLActions(allowDiagonals);
-  const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+  const isDark = !globalThis.MetroTheme.colors().light;
 
   let qMin = Infinity, qMax = -Infinity;
   for (let r = 0; r < ROWS; r++) {

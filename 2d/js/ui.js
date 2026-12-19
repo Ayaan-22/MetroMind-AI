@@ -9,12 +9,7 @@ let toastTimer = null;
 let toastBarTimer = null;
 
 const sparkData = { nodes: [], path: [], open: [], cost: [] };
-const sparkColors = {
-  nodes: "rgba(156,231,198,",
-  path: "rgba(133,181,195,",
-  open: "rgba(213,185,130,",
-  cost: "rgba(167,139,250,",
-};
+const colorBase = hex => 'rgba(' + [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16)).join(',') + ',';
 
 let portraitFrame = null;
 let portraitT = 0;
@@ -99,10 +94,16 @@ export function updateSparklines(n, p, o, c) {
   push(sparkData.path, p);
   push(sparkData.open, o);
   push(sparkData.cost, c);
-  drawSparkline("sparkNodes", sparkData.nodes, sparkColors.nodes);
-  drawSparkline("sparkPath", sparkData.path, sparkColors.path);
-  drawSparkline("sparkOpen", sparkData.open, sparkColors.open);
-  drawSparkline("sparkCost", sparkData.cost, sparkColors.cost);
+  refreshAppearanceCharts();
+}
+
+export function refreshAppearanceCharts() {
+  const palette = globalThis.MetroTheme.colors();
+  drawSparkline("sparkNodes", sparkData.nodes, colorBase(palette.route));
+  drawSparkline("sparkPath", sparkData.path, colorBase(globalThis.MetroTheme.active.secondary));
+  drawSparkline("sparkOpen", sparkData.open, colorBase(palette.delay));
+  drawSparkline("sparkCost", sparkData.cost, colorBase("#A78BFA"));
+  drawEffChart();
 }
 
 export function clearSparklines() {
@@ -161,8 +162,8 @@ export function drawEffChart() {
   }
   if (effData.length < 2) return;
   const max = Math.max(...effData) || 1;
-  const isDark = document.documentElement.getAttribute("data-theme") !== "light";
-  const col = isDark ? "rgba(156,231,198," : "rgba(0,149,106,";
+  const isDark = !globalThis.MetroTheme.colors().light;
+  const col = "rgba(" + [1,3,5].map(index => parseInt(globalThis.MetroTheme.colors().route.slice(index,index+2),16)).join(",") + ",";
   effCtx.clearRect(0, 0, w, h);
   effCtx.beginPath();
   effCtx.moveTo(0, h);
@@ -197,7 +198,9 @@ export function startPortrait(algo) {
   cvs.width = w;
   cvs.height = h;
   const pc = cvs.getContext("2d");
-  const cfg = PORTRAIT_CONFIGS[algo] || PORTRAIT_CONFIGS.astar;
+  const cfg = { ...(PORTRAIT_CONFIGS[algo] || PORTRAIT_CONFIGS.astar) };
+  const palette = globalThis.MetroTheme.colors();
+  for (const key of ["col", "col2"]) if (cfg[key] === "#a7c7ff") cfg[key] = palette.route;
   const label = document.getElementById("portraitLabel");
   if (label) label.textContent = cfg.label;
   function draw() {
@@ -284,7 +287,7 @@ export function startPortrait(algo) {
       if (Math.abs(p1 - p2) < 12) {
         pc.beginPath();
         pc.arc(w / 2, h / 2, 8, 0, Math.PI * 2);
-        pc.fillStyle = "rgba(213,185,130,0.8)";
+        pc.fillStyle = "rgba(233,183,122,0.8)";
         pc.fill();
       }
     } else if (cfg.style === "jump") {
@@ -505,11 +508,7 @@ export function switchSbTab(name, btn) {
 }
 
 export function toggleTheme(drawGridCallback) {
-  const cur = document.documentElement.getAttribute("data-theme");
-  const next = cur === "dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", next);
-  const btn = document.getElementById("themeBtn");
-  if (btn) btn.setAttribute("aria-pressed", String(next === "light"));
+  globalThis.MetroTheme.apply(globalThis.MetroTheme.active.mode === 'light' ? 'blue-hour' : 'light');
   if (drawGridCallback) drawGridCallback();
 }
 

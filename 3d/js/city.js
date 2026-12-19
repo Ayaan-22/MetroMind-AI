@@ -2,8 +2,17 @@
 (function (global) {
   'use strict';
   const THREE = global.THREE;
+  const baseMapColors = global.MetroRushHour.colors;
+  const lighting = {
+    day: { sky: 0xc4d8f1, background: 0x2a3d55, ground: 0x67656a, ambient: .76, sun: 1.65, sunColor: 0xfff0dc, rim: .34, windows: .04, lamps: .2, exposure: 1.06 },
+    dusk: { sky: 0xa1baff, background: 0x151e36, ground: 0x514c5e, ambient: .57, sun: .81, sunColor: 0xffd1ac, rim: .4, windows: .72, lamps: 1.65, exposure: 1.12 },
+    night: { sky: 0x7d9de9, background: 0x0c1428, ground: 0x272c45, ambient: .51, sun: .38, sunColor: 0xbccfff, rim: .54, windows: .74, lamps: 1.7, exposure: 1.22 }
+  };
   const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   class MetroCity {
+    get themeColors() {
+      return global.MetroTheme?.colors() || baseMapColors;
+    }
     constructor(canvas, options = {}) {
       if (!THREE) throw new Error('The 3D engine could not be loaded.');
       this.canvas = canvas; this.options = options; this.tool = 'view'; this.mode = 'dusk'; this.layer = 'base'; this.quality = 'balanced';
@@ -13,7 +22,7 @@
       this.renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 1.6));
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.outputEncoding = THREE.sRGBEncoding; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
-      this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#101b24'); this.scene.fog = new THREE.Fog('#101b24', 65, 135);
+      this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(lighting.dusk.background); this.scene.fog = new THREE.Fog(lighting.dusk.background, 65, 135);
       this.camera = new THREE.PerspectiveCamera(39, 1, .1, 500); this.camera.position.set(27.7, 25.6, 32);
       this.controls = new THREE.OrbitControls(this.camera, canvas); this.controls.enableDamping = true; this.controls.dampingFactor = .075;
       this.controls.minDistance = 9; this.controls.maxDistance = 86; this.controls.maxPolarAngle = Math.PI * .47; this.controls.target.set(0, -3, 0);
@@ -24,7 +33,7 @@
       this.scene.add(this.sun = new THREE.DirectionalLight(0xffdbb0, 2.5)); this.sun.position.set(-18, 32, 16); this.sun.castShadow = true;
       this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: .5, far: 85 });
       this.sun.shadow.bias = -.0002; this.sun.shadow.normalBias = .025; this.sun.shadow.radius = 3;
-      this.scene.add(this.rim = new THREE.DirectionalLight(0xa6d8ee, .65)); this.rim.position.set(20, 18, -25);
+      this.scene.add(this.rim = new THREE.DirectionalLight(0x9fbaff, .65)); this.rim.position.set(20, 18, -25);
       this.clock = new THREE.Clock(); this.raycaster = new THREE.Raycaster(); this.pointer = new THREE.Vector2();
       this.pickPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.1); this.pickPoint = new THREE.Vector3(); this.tmp = new THREE.Object3D();
       this.box = new THREE.BoxGeometry(1, 1, 1); this.plane = new THREE.PlaneGeometry(1, 1); this.crownGeo = new THREE.IcosahedronGeometry(1, 1); this.cylinder = new THREE.CylinderGeometry(1, 1, 1, 8);
@@ -32,8 +41,8 @@
       this.overlay = new THREE.Group(); this.scene.add(this.overlay); this.route = new THREE.Group(); this.scene.add(this.route);
       this.markers = new THREE.Group(); this.scene.add(this.markers);
       this.landscapeEnabled = true; this.particlesEnabled = true; this.ensureEffects();
-      this.hover = new THREE.Mesh(new THREE.BoxGeometry(1, .045, 1), new THREE.MeshBasicMaterial({ color: 0xc4fff0, transparent: true, opacity: .48, depthWrite: false })); this.hover.visible = false; this.scene.add(this.hover);
-      this.selection = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.97, .1, .97)), new THREE.LineBasicMaterial({ color: 0x94f9d6, transparent: true, opacity: .9 })); this.selection.visible = false; this.scene.add(this.selection);
+      this.hover = new THREE.Mesh(new THREE.BoxGeometry(1, .045, 1), new THREE.MeshBasicMaterial({ color: this.themeColors.routeGlow, transparent: true, opacity: .48, depthWrite: false })); this.hover.visible = false; this.scene.add(this.hover);
+      this.selection = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.97, .1, .97)), new THREE.LineBasicMaterial({ color: this.themeColors.route, transparent: true, opacity: .9 })); this.selection.visible = false; this.scene.add(this.selection);
       this.events = []; this.bindPointer();
       this.lastTime = 0; this.fps = 60; this.frameCount = 0; this.fpsTime = 0; this.alive = true;
       const render = time => { if (!this.alive) return; this.animationFrame = requestAnimationFrame(render); this.animate(time); }; this.animationFrame = requestAnimationFrame(render);
@@ -64,10 +73,10 @@
       // r128 does not color-manage hex albedos automatically. Linearizing them
       // prevents slate asphalt from becoming ice-white under sRGB output.
       const standard = (color, roughness = .8, metalness = 0) => new THREE.MeshStandardMaterial({ color:new THREE.Color(color).convertSRGBToLinear(), roughness, metalness });
-      return { facade, road: standard(0x333a40), roadAlt: standard(0x3c4349), highway: standard(0x394348), traffic: standard(0x655645), mud: standard(0x706249), pavement: standard(0xb8b4aa), roof: standard(0x465158, .65), roofDark: standard(0x343b40), glass: standard(0x344b53, .28, .6), ground: standard(0x252e2b), edge: standard(0x2a3436), rail: standard(0x93a4a8,.45,.5), grass: standard(0x52654a), trunk: standard(0x5d5140), leaves: standard(0x53674a), leaves2: standard(0x6e7c58), water: new THREE.MeshStandardMaterial({ color: 0x244e58, roughness: .23, metalness: .4 }), line: new THREE.MeshBasicMaterial({ color: 0xe2dec9, transparent: true, opacity: .62 }), orange: standard(0xeb9252), light: new THREE.MeshStandardMaterial({ color: 0xffedc6, emissive: 0xf0c27b, emissiveIntensity: 1.2 }), vent: standard(0x819497,.6,.35), car: standard(0xffffff,.4,.25), carGlass: standard(0x182e39,.17,.5),
-        queue: new THREE.MeshBasicMaterial({ color: 0xd5b982, toneMapped: false }),
-        signalStop: new THREE.MeshBasicMaterial({ color: 0xd97770, toneMapped: false }),
-        signalGo: new THREE.MeshBasicMaterial({ color: 0x9ce7c6, toneMapped: false }) };
+      return { facade, road: standard(0x333a40), roadAlt: standard(0x3c4349), highway: standard(0x394348), traffic: standard(0x655645), mud: standard(0x706249), pavement: standard(0xb8b4aa), roof: standard(0x465158, .65), roofDark: standard(0x343b40), glass: standard(0x344b53, .28, .6), ground: standard(0x252e2b), edge: standard(0x2a3436), rail: standard(0x93a4a8,.45,.5), grass: standard(0x52654a), trunk: standard(0x5d5140), leaves: standard(0x53674a), leaves2: standard(0x6e7c58), water: new THREE.MeshStandardMaterial({ color: 0x244e58, roughness: .23, metalness: .4 }), line: new THREE.MeshBasicMaterial({ color: 0xe2dec9, transparent: true, opacity: .62 }), orange: standard(0xeb9252), light: new THREE.MeshStandardMaterial({ color: 0xffedc6, emissive: this.themeColors.streetlight, emissiveIntensity: 1.2 }), vent: standard(0x819497,.6,.35), car: standard(0xffffff,.4,.25), carGlass: standard(0x182e39,.17,.5),
+        queue: new THREE.MeshBasicMaterial({ color: this.themeColors.delay, toneMapped: false }),
+        signalStop: new THREE.MeshBasicMaterial({ color: this.themeColors.closure, toneMapped: false }),
+        signalGo: new THREE.MeshBasicMaterial({ color: 0x6fcd9e, toneMapped: false }) };
     }
     batch(geometry, material, transforms, colors) {
       if (!transforms.length) return null;
@@ -109,10 +118,10 @@
         const value=this.learningValues?.[i],seen=this.learningVisits?.[i];
         const active=Number.isFinite(value)&&Number.isFinite(seen)&&seen>0&&this.isDeveloped(i)&&this.terrain[i]!==1;
         // Height encodes |best Q| with a fixed, bounded log scale. Hue preserves
-        // its sign: negative values are blue/violet, positive values are mint.
+        // its sign: negative values are blue/violet, positive values are amber.
         const magnitude=active?Math.min(4.3,Math.log1p(Math.abs(value))*.72):0;
         this.landscapeTargets[i]=active?.1+magnitude:0;
-        if(active){color.setHSL(value<0?.62+Math.min(1,magnitude/4.3)*.12:.43,.64,.54);this.landscapeMesh.setColorAt(i,color);}
+        if(active){color.setHSL(value<0?.62+Math.min(1,magnitude/4.3)*.12:.09,.64,.54);this.landscapeMesh.setColorAt(i,color);}
         if(active||this.landscapeHeights[i]>0)this.landscapeActive.add(i);
       }
       this.landscapeMesh.instanceColor.needsUpdate=true;
@@ -135,7 +144,7 @@
       this.ensureEffects();this.clear(this.particles);this.particleMesh=null;this.particleStates=[];this.particleTime=0;
       if(!this.size)return;
       const count=({high:100,balanced:70,low:36})[this.quality]||70,n=this.size,ox=this.originX??-n/2,oz=this.originZ??-n/2,seed=Number(this.grid?.seed)||0;
-      const positions=new Float32Array(count*3),colors=new Float32Array(count*3),palette=[0x8df2c4,0x75cfff,0xe8bd78,0xbca0ed],color=new THREE.Color();let roof=1;
+      const positions=new Float32Array(count*3),colors=new Float32Array(count*3),palette=[0xa7c7ff,0x82a4e7,0xe9b77a,0xbca0ed],color=new THREE.Color();let roof=1;
       for(let i=0;i<n*n;i++)if(this.isDeveloped(i))roof=Math.max(roof,this.level(i)+(this.buildingHeights?.[i]||0));
       for(let i=0;i<count;i++){
         const key=seed*.013+i*17;this.particleStates.push({x:ox+.25+hash(key+1)*(n-.5),z:oz+.25+hash(key+3)*(n-.5),y:roof+1.2+hash(key+7)*3.5,phase:hash(key+11)*Math.PI*2,speed:.18+hash(key+19)*.22});
@@ -168,8 +177,8 @@
         const base = new THREE.Mesh(new THREE.BoxGeometry(n + 1.7, .75, n + 1.7), m.edge); base.position.set(centerX,-.4,centerZ); base.receiveShadow = true; base.castShadow = true; base.userData.ownedGeometry = true; this.world.add(base);
         const bevel = new THREE.Mesh(new THREE.BoxGeometry(n + 1.9, .1, n + 1.9), m.rail); bevel.position.set(centerX,-.75,centerZ); bevel.userData.ownedGeometry = true; this.world.add(bevel);
       }
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color:new THREE.Color(this.freeBuild?0x142127:0x101b23).convertSRGBToLinear(),toneMapped:false })); ground.rotation.x = -Math.PI / 2; ground.position.set(centerX,this.freeBuild?-.035:-1.5,centerZ); ground.receiveShadow=true; ground.userData.ownedGeometry = true; ground.userData.ownedMaterial = true; this.world.add(ground);
-      const gridLines = new THREE.GridHelper(this.freeBuild?400:160,this.freeBuild?400:80,0x263b43,0x20323a); gridLines.position.set(this.freeBuild?Math.round(centerX)+this.originX%1:centerX,this.freeBuild?-.012:-1.48,this.freeBuild?Math.round(centerZ)+this.originZ%1:centerZ); gridLines.material.transparent = true; gridLines.material.opacity = .2; gridLines.userData.ownedGeometry = true; gridLines.userData.ownedMaterial = true; gridLines.visible=!this.freeBuild||this.gridGuides; this.gridLines=gridLines;this.world.add(gridLines);
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color:new THREE.Color(this.freeBuild?0x19253a:0x141d32).convertSRGBToLinear(),toneMapped:false })); ground.rotation.x = -Math.PI / 2; ground.position.set(centerX,this.freeBuild?-.035:-1.5,centerZ); ground.receiveShadow=true; ground.userData.ownedGeometry = true; ground.userData.ownedMaterial = true; this.world.add(ground);this.groundMesh=ground;
+      const gridLines = new THREE.GridHelper(this.freeBuild?400:160,this.freeBuild?400:80,0x4c6290,0x2f4166); gridLines.position.set(this.freeBuild?Math.round(centerX)+this.originX%1:centerX,this.freeBuild?-.012:-1.48,this.freeBuild?Math.round(centerZ)+this.originZ%1:centerZ); gridLines.material.transparent = true; gridLines.material.opacity = .2; gridLines.userData.ownedGeometry = true; gridLines.userData.ownedMaterial = true; gridLines.visible=!this.freeBuild||this.gridGuides; this.gridLines=gridLines;this.world.add(gridLines);
       this.pickPlane.constant=this.freeBuild?0:-.1;
       const boxes = Array.from({ length: 5 }, () => []), roads = Array.from({ length: 5 }, () => []), podiums = [], roofs = [], vents = [], ledges = [], glass = [], trunks = [], leaves = [], leaves2 = [], grasses = [], marks = [], poles = [], lamps = [], rails = [], cones = [];
       const queueMarks = [], signalCases = [], signalLights = [];
@@ -256,7 +265,7 @@
         if (mesh) this.world.add(mesh);
       }
       // A slim architectural plinth keeps the model readable from every camera angle.
-      if(!this.freeBuild){const trim = new THREE.Mesh(new THREE.BoxGeometry(n + 1.8, .028, .028), new THREE.MeshBasicMaterial({ color:0x78b7aa, transparent:true, opacity:.65 })); trim.position.set(centerX,-.39,centerZ+half+.87); trim.userData.ownedGeometry=true; trim.userData.ownedMaterial=true; this.world.add(trim);}
+      if(!this.freeBuild){const trim = new THREE.Mesh(new THREE.BoxGeometry(n + 1.8, .028, .028), new THREE.MeshBasicMaterial({ color:0x859fcb, transparent:true, opacity:.65 })); trim.position.set(centerX,-.39,centerZ+half+.87); trim.userData.ownedGeometry=true; trim.userData.ownedMaterial=true; this.world.add(trim);}
       const markerKey=[this.size,grid.start,grid.goal].join(':');
       if(this.markerKey!==markerKey){this.makeMarkers();this.markerKey=markerKey;}
       else this.markers.children.forEach(marker=>marker.position.copy(this.point(marker.userData.cellIndex,.1)));
@@ -278,12 +287,12 @@
     }
     makeMarkers() {
       this.clear(this.markers); const g = this.grid;
-      [['ORIGIN',g.start,0x74dcb6],['DESTINATION',g.goal,0xc399b6]].forEach(([name,index,color]) => {
+      [['ORIGIN',g.start,this.themeColors.route],['DESTINATION',g.goal,this.themeColors.closure]].forEach(([name,index,color]) => {
         if (index == null) return; const p=this.point(index,.1), group=new THREE.Group(); group.position.copy(p);group.userData.cellIndex=index;
         const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.036,6,40),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.userData.ownedGeometry=true;ring.userData.ownedMaterial=true;group.add(ring);
         const stem=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,1.35,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.75}));stem.position.y=.68;stem.userData.ownedGeometry=true;stem.userData.ownedMaterial=true;group.add(stem);
         const dot=new THREE.Mesh(new THREE.SphereGeometry(.085,12,8),new THREE.MeshBasicMaterial({color}));dot.position.y=1.38;dot.userData.ownedGeometry=true;dot.userData.ownedMaterial=true;group.add(dot);
-        const c=document.createElement('canvas');c.width=512;c.height=100;const x=c.getContext('2d');x.fillStyle='#102323';x.beginPath();x.roundRect?x.roundRect(4,4,504,90,20):x.rect(4,4,504,90);x.fill();x.strokeStyle='#719a87';x.lineWidth=2;x.stroke();x.fillStyle='#'+new THREE.Color(color).getHexString();x.beginPath();x.arc(36,49,8,0,Math.PI*2);x.fill();x.font='600 42px Arial,sans-serif';x.fillStyle='#f0fff5';x.textAlign='center';x.fillText(name,273,64);
+        const c=document.createElement('canvas');c.width=512;c.height=100;const x=c.getContext('2d');x.fillStyle=this.themeColors.labelBg || '#122037';x.beginPath();x.roundRect?x.roundRect(4,4,504,90,20):x.rect(4,4,504,90);x.fill();x.strokeStyle=this.themeColors.labelBorder || '#6b86b3';x.lineWidth=2;x.stroke();x.fillStyle='#'+new THREE.Color(color).getHexString();x.beginPath();x.arc(36,49,8,0,Math.PI*2);x.fill();x.font='600 42px Arial,sans-serif';x.fillStyle=this.themeColors.text || '#edf3fd';x.textAlign='center';x.fillText(name,273,64);
         const labelMap=new THREE.CanvasTexture(c);labelMap.encoding=THREE.sRGBEncoding;const label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelMap,depthTest:false,transparent:true,sizeAttenuation:false,toneMapped:false}));label.scale.set(.135,.026,1);label.position.y=2.2;label.userData.ownedMaterial=true;group.add(label);group.userData.ring=ring;this.markers.add(group);
       });
       this.scaleMarkerLabels();
@@ -305,11 +314,11 @@
       if(!this.searchMesh)return;const v=this.indices(this.visited),f=this.indices(this.frontier),data=this.layerData||{},heat=data.heat||[];const color=new THREE.Color();let lo=Infinity,hi=-Infinity;
       if(this.layer==='policy')for(let i=0;i<heat.length;i++)if(this.terrain[i]!==1&&Number.isFinite(Number(heat[i]))){lo=Math.min(lo,Number(heat[i]));hi=Math.max(hi,Number(heat[i]));}
       for(let i=0;i<this.size*this.size;i++){
-        let active=false;let h=.045;color.setHex(0x57bd9b);
+        let active=false;let h=.045;color.set(this.themeColors.visited);
         if(this.isDeveloped(i)&&this.terrain[i]!==1){
           if(this.layer==='cost'){active=this.terrain[i]>1;color.setHex([0x576d76,0x576d76,0x4dc4c3,0xf5b369,0xae83d5][this.terrain[i]]||0x576d76);}
           else if(this.layer==='policy'){active=data.showHeat!==false&&heat.length>i&&(data.policy?data.policy[i]>=0:true);const value=(Number(heat[i]||0)-lo)/(hi-lo||1);color.setHSL(.58-Math.max(0,Math.min(1,value))*.24,.55,.42);}
-          else if(this.layer==='search'){active=v.has(i)||f.has(i);if(f.has(i)){color.setHex(0xf1bf73);h=.075;}}
+          else if(this.layer==='search'){active=v.has(i)||f.has(i);if(f.has(i)){color.set(this.themeColors.delay);h=.075;}}
         }
         const p=this.point(i,.055);this.tmp.position.set(p.x,active?p.y:-5,p.z);this.tmp.scale.set(.94,h,.94);this.tmp.rotation.set(0,0,0);this.tmp.updateMatrix();this.searchMesh.setMatrixAt(i,this.tmp.matrix);this.searchMesh.setColorAt(i,color);
       }this.searchMesh.instanceMatrix.needsUpdate=true;this.searchMesh.instanceColor.needsUpdate=true;
@@ -318,7 +327,7 @@
     renderPolicy(){
       if(this.policyMesh){this.overlay.remove(this.policyMesh);this.policyMesh.geometry.dispose();this.policyMesh.material.dispose();this.policyMesh=null;}
       const policy=this.layerData&&this.layerData.policy;if(this.layer!=='policy'||!policy)return;const geo=new THREE.ConeGeometry(.12,.3,3);geo.rotateX(Math.PI/2);const trans=[];
-      for(let i=0;i<policy.length;i++){const a=policy[i];if(!this.isDeveloped(i)||this.terrain[i]===1||a==null||a<0)continue;const p=this.point(i,.16);const angle=[Math.PI,Math.PI/2,0,-Math.PI/2,-3*Math.PI/4,3*Math.PI/4,Math.PI/4,-Math.PI/4][a]||0;trans.push([p.x,p.y,p.z,1,1,1,angle]);}this.policyMesh=this.batch(geo,new THREE.MeshBasicMaterial({color:0xd7fff0,transparent:true,opacity:.78}),trans);if(this.policyMesh){this.policyMesh.userData.ownedGeometry=true;this.policyMesh.userData.ownedMaterial=true;this.overlay.add(this.policyMesh);}
+      for(let i=0;i<policy.length;i++){const a=policy[i];if(!this.isDeveloped(i)||this.terrain[i]===1||a==null||a<0)continue;const p=this.point(i,.16);const angle=[Math.PI,Math.PI/2,0,-Math.PI/2,-3*Math.PI/4,3*Math.PI/4,Math.PI/4,-Math.PI/4][a]||0;trans.push([p.x,p.y,p.z,1,1,1,angle]);}this.policyMesh=this.batch(geo,new THREE.MeshBasicMaterial({color:this.themeColors.routeGlow,transparent:true,opacity:.78}),trans);if(this.policyMesh){this.policyMesh.userData.ownedGeometry=true;this.policyMesh.userData.ownedMaterial=true;this.overlay.add(this.policyMesh);}
     }
     setLayer(layer,data){this.layer=layer;this.layerData=data||this.layerData;this.paintOverlay();}
     setPath(path){
@@ -326,19 +335,19 @@
       this.clear(this.route);this.routeAgent=this.routeHalo=null;this.routePoints=[];this.routeLengths=[];this.routeDistance=0;this.routeTime=0;this.path=path&&path.length>1?Array.from(path):null;this.routeCurve=null;if(!this.path)return;
       const points=[];for(let k=0;k<this.path.length;k++){const p=this.point(this.path[k],.19);if(!k||p.distanceTo(points[points.length-1])>.01)points.push(p);}if(points.length<2)return;
       // Linear segments follow the searched cells exactly, so curves never cut a blocked corner.
-      const routeMaterial=(color,opacity=1)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthTest:false,depthWrite:false,fog:false,toneMapped:false});
+      const routeMaterial=(color,opacity=1)=>new THREE.MeshBasicMaterial({color:new THREE.Color(color).convertSRGBToLinear(),transparent:true,opacity,depthTest:false,depthWrite:false,fog:false,toneMapped:false});
       // Instanced cylinders give real thickness on WebGL implementations where
       // LineBasicMaterial.linewidth is limited to one pixel. Both route passes
       // are transparent so all city/landscape geometry is drawn before them.
-      const segments=points.length-1,casing=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x135e49,.62),segments),core=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(0x9ce7c6),segments);
+      const segments=points.length-1,casing=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(this.themeColors.routeEdge,.72),segments),core=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),routeMaterial(this.themeColors.route),segments);
       [casing,core].forEach((mesh,k)=>{mesh.renderOrder=1000+k;mesh.frustumCulled=false;mesh.userData.ownedGeometry=mesh.userData.ownedMaterial=true;});
       const transform=new THREE.Object3D(),up=new THREE.Vector3(0,1,0);
       for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],delta=b.clone().sub(a),length=delta.length();transform.position.copy(a).add(b).multiplyScalar(.5);transform.quaternion.setFromUnitVectors(up,delta.normalize());for(const [mesh,radius]of[[casing,.115],[core,.067]]){transform.scale.set(radius,length,radius);transform.updateMatrix();mesh.setMatrixAt(i-1,transform.matrix);}}
       casing.instanceMatrix.needsUpdate=core.instanceMatrix.needsUpdate=true;this.route.add(casing,core);
-      const lineGeometry=new THREE.BufferGeometry().setFromPoints(points),glow=new THREE.Line(lineGeometry,new THREE.LineBasicMaterial({color:0xc5ffe3,transparent:true,opacity:.95,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));glow.renderOrder=1002;glow.userData.ownedGeometry=glow.userData.ownedMaterial=true;this.route.add(glow);
+      const lineGeometry=new THREE.BufferGeometry().setFromPoints(points),glow=new THREE.Line(lineGeometry,new THREE.LineBasicMaterial({color:new THREE.Color(this.themeColors.routeGlow).convertSRGBToLinear(),transparent:true,opacity:.95,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));glow.renderOrder=1002;glow.userData.ownedGeometry=glow.userData.ownedMaterial=true;this.route.add(glow);
       this.routePoints=points;this.routeLengths=[0];for(let i=1;i<points.length;i++)this.routeLengths.push(this.routeLengths[i-1]+points[i].distanceTo(points[i-1]));this.routeDistance=this.routeLengths[this.routeLengths.length-1];
-      this.routeAgent=new THREE.Mesh(new THREE.SphereGeometry(.19,16,10),routeMaterial(0xf1fff5));this.routeAgent.renderOrder=1011;this.routeAgent.position.copy(points[0]);this.routeAgent.position.y+=.035;this.routeAgent.userData.ownedGeometry=this.routeAgent.userData.ownedMaterial=true;
-      this.routeHalo=new THREE.Mesh(new THREE.SphereGeometry(.32,16,10),routeMaterial(0x8af9c7,.22));this.routeHalo.renderOrder=1010;this.routeHalo.userData.ownedGeometry=this.routeHalo.userData.ownedMaterial=true;this.routeAgent.add(this.routeHalo);this.route.add(this.routeAgent);
+      this.routeAgent=new THREE.Mesh(new THREE.SphereGeometry(.19,16,10),routeMaterial(0xf3f7ff));this.routeAgent.renderOrder=1011;this.routeAgent.position.copy(points[0]);this.routeAgent.position.y+=.035;this.routeAgent.userData.ownedGeometry=this.routeAgent.userData.ownedMaterial=true;
+      this.routeHalo=new THREE.Mesh(new THREE.SphereGeometry(.32,16,10),routeMaterial(this.themeColors.route,.22));this.routeHalo.renderOrder=1010;this.routeHalo.userData.ownedGeometry=this.routeHalo.userData.ownedMaterial=true;this.routeAgent.add(this.routeHalo);this.route.add(this.routeAgent);
     }
     remapTrafficStates(oldSize,oldOriginX,oldOriginZ) {
       const remap=index=>{
@@ -526,9 +535,43 @@
       }
       this.writeTrafficTransforms();
     }
-    setMode(mode){
-      this.mode=mode;const modes={day:{bg:0x263a47,sky:0xc7dfee,ground:0x5c6260,ambient:.7,sun:1.65,sunColor:0xfff0d7,rim:.35,emissive:.04,exposure:1.05},dusk:{bg:0x101b24,sky:0xaacfe1,ground:0x393b31,ambient:.5,sun:1.25,sunColor:0xffcda0,rim:.4,emissive:.28,exposure:1.08},night:{bg:0x080f19,sky:0x809fca,ground:0x17262e,ambient:.38,sun:.3,sunColor:0xb7d6ff,rim:.45,emissive:.75,exposure:1.2}};const c=modes[mode]||modes.dusk;
-      this.scene.background.setHex(c.bg);this.scene.fog.color.setHex(c.bg);this.hemi.color.setHex(c.sky);this.hemi.groundColor.setHex(c.ground);this.hemi.intensity=c.ambient;this.sun.intensity=c.sun;this.sun.color.setHex(c.sunColor);this.rim.intensity=c.rim;this.materials.facade.forEach(m=>m.emissiveIntensity=c.emissive);this.materials.light.emissiveIntensity=mode==='day'?.2:1.6;this.renderer.toneMappingExposure=c.exposure;
+    setMode(mode) {
+      this.mode = mode;
+      const preset = lighting[mode] || lighting.dusk;
+      const theme = global.MetroTheme;
+      const environment = theme ? theme.mix(this.themeColors.scene,
+        mode === 'night' ? '#060A12' : mode === 'day' ? '#B8C4D4' : this.themeColors.scene,
+        mode === 'night' ? .64 : mode === 'day' ? .28 : 0) : preset.background;
+      this.scene.background.set(environment);
+      this.scene.fog.color.set(environment);
+      if (this.groundMesh && theme) {
+        this.groundMesh.material.color.set(theme.mix(typeof environment === 'string' ? environment : this.themeColors.scene, this.themeColors.background, .35)).convertSRGBToLinear();
+      }
+      this.hemi.color.setHex(preset.sky);
+      this.hemi.groundColor.setHex(preset.ground);
+      this.hemi.intensity = preset.ambient;
+      this.sun.color.setHex(preset.sunColor);
+      this.sun.intensity = preset.sun;
+      this.rim.intensity = preset.rim;
+      this.materials.facade.forEach(material => { material.emissiveIntensity = preset.windows; });
+      this.materials.light.emissiveIntensity = preset.lamps;
+      this.renderer.toneMappingExposure = preset.exposure;
+    }
+    applyTheme() {
+      const palette = this.themeColors;
+      this.setMode(this.mode);
+      this.hover.material.color.set(palette.routeGlow);
+      this.selection.material.color.set(palette.route);
+      this.materials.queue.color.set(palette.delay);
+      this.materials.signalStop.color.set(palette.closure);
+      if (!this.grid) return;
+      this.makeMarkers();
+      this.paintOverlay();
+      const path = this.path;
+      const routeTime = this.routeTime;
+      this.path = null;
+      this.setPath(path);
+      this.routeTime = routeTime;
     }
     cameraBounds(){
       if(this.framingPoints)return this.framingPoints;

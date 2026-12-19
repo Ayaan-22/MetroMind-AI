@@ -7,6 +7,8 @@ import { createHarness } from './helpers/dom.js';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const { byId, windowEvents, timers } = createHarness(html);
 
+await import('../js/theme.js');
+await import('../js/select.js');
 await import('../js/main.js');
 const Grid = await import('../js/grid.js');
 const History = await import('../js/history.js');

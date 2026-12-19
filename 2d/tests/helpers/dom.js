@@ -88,6 +88,7 @@ export function createHarness(html) {
   };
   const windowEvents = new Element();
   globalThis.window = { innerWidth: 1440, innerHeight: 900, addEventListener: (...args) => windowEvents.addEventListener(...args) };
+  globalThis.addEventListener = (...args) => windowEvents.addEventListener(...args);
   const storage = new Map();
   globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
   let nextId = 1;

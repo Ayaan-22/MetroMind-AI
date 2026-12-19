@@ -14,7 +14,8 @@
   const goal = { r: avenue, c: 26 };
   const colors = Object.freeze({
     asphalt: '#333A40', concrete: '#B8B4AA', brick: '#8B6455', foliage: '#52654A',
-    streetlight: '#F0C27B', route: '#9CE7C6', delay: '#D5B982', closure: '#D97770'
+    streetlight: '#FFC689', route: '#A7C7FF', routeGlow: '#DDEBFF', routeEdge: '#344E81',
+    visited: '#547CAF', delay: '#E9B77A', closure: '#E99787'
   });
   const phases = Object.freeze({
     clear: { label: '15:45 · Clear', queues: [0, 0], description: 'Central Avenue is moving freely.' },

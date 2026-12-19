@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light" data-theme-mode="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101617">
+  <meta name="theme-color" content="#f1f5fa">
   <meta name="description" content="Explore the same pathfinding run in 2D Grid Lab and 3D City Studio. Build maps, compare nine algorithms, and train a Q-learning agent.">
   <title>MetroMind AI · Pathfinding &amp; Reinforcement Learning</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23101617'/><path d='M8 22h4v-7H8zm6 0h4v-14h-4zm6 0h4v-10h-4z' fill='%239ce7c6'/></svg>">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23F1F5FA'/><path fill='%232457A5' d='M6 20h5v8H6zm8-9h5v15h-5zm8 3h5v10h-5z'/></svg>">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="3d/css/select.css">
   <link rel="stylesheet" href="dashboard/dashboard.css">
@@ -37,7 +38,7 @@
       <a class="brand" href="index.html" aria-label="MetroMind AI home">
         <span class="mm-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-info">
-          <span class="brand-name">MetroMind AI <span class="version-tag">v11.0</span></span>
+          <span class="brand-name mm-wordmark">MetroMind AI <span class="version-tag">v11.0</span></span>
           <span class="brand-sub">Simulation workbench</span>
         </span>
       </a>
@@ -46,6 +47,7 @@
         <a href="#editions">Editions</a>
         <a href="#algorithms">Algorithms</a>
         <a href="#shortcuts">Shortcuts</a>
+        <button type="button" class="mm-theme-trigger" id="theme-picker" title="Choose appearance" aria-label="Choose theme"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.4-3.4 1.4 1.4 0 0 1 1-2.4H18a3 3 0 0 0 2.9-3.3A9 9 0 0 0 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="15.5" cy="8" r="1"/></svg><span>Theme</span></button>
         <a href="https://github.com/Ayaan-22/MetroMind-AI" target="_blank" rel="noopener noreferrer" class="github-link">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub
@@ -62,9 +64,13 @@
       </header>
 
       <article class="city-edition" aria-labelledby="city-title">
-        <div class="preview city-preview" id="city-preview">
-          <img class="preview-photo" id="city-snapshot" src="dashboard/city-studio-poster.webp" alt="Example City Studio view at dusk">
+        <div class="preview city-preview" id="city-preview" aria-busy="true">
+          <img class="preview-photo" id="city-snapshot" data-src="dashboard/city-studio-poster.webp" alt="Example City Studio blue-hour view of Downtown at peak traffic" hidden>
           <canvas id="city-canvas" aria-label="Interactive 3D view of the shared Downtown route" hidden></canvas>
+          <div class="preview-loading" id="city-loading" role="status">
+            <span class="preview-spinner" aria-hidden="true"></span>
+            <span>Building Downtown</span>
+          </div>
 
           <header class="city-heading">
             <div class="edition-heading">
@@ -81,7 +87,7 @@
             </div>
             <div class="scene-actions" role="group" aria-label="City view controls">
               <button type="button" class="button scene-button icon-button" id="city-north" title="Face north" aria-label="Face north"><svg aria-hidden="true"><use href="#i-north"/></svg></button>
-              <button type="button" class="button scene-button icon-button" id="city-light" title="Day lighting · Change to dusk" aria-label="Day lighting. Change to dusk."><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+              <button type="button" class="button scene-button icon-button" id="city-light" title="Blue hour · Switch to Night" aria-label="Blue hour lighting. Switch to Night."><svg aria-hidden="true"><use href="#i-dusk"/></svg></button>
               <button type="button" class="button scene-button icon-button" id="city-motion" title="Pause scene motion" aria-label="Pause scene motion" aria-pressed="false"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
             </div>
           </div>
@@ -101,9 +107,13 @@
           </div>
           <a class="grid-launch" id="open-grid" href="metromind-2d.html?rush-hour=clear">Open Grid Lab</a>
         </header>
-        <div class="preview grid-preview" id="grid-preview">
-          <img class="preview-photo" id="grid-snapshot" src="dashboard/grid-lab-poster.webp" alt="Grid Lab showing A* exploring a corridor maze">
+        <div class="preview grid-preview" id="grid-preview" aria-busy="true">
+          <img class="preview-photo" id="grid-snapshot" data-src="dashboard/grid-lab-poster.webp" alt="Example Grid Lab view of the Downtown peak-hour detour" hidden>
           <canvas id="grid-canvas" role="img" aria-label="Overhead view of the shared Downtown route" hidden></canvas>
+          <div class="preview-loading" id="grid-loading" role="status">
+            <span class="preview-spinner" aria-hidden="true"></span>
+            <span>Preparing the route</span>
+          </div>
         </div>
       </article>
 

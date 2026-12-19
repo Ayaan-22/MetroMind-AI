@@ -9,6 +9,8 @@ const sourceRoot = path.resolve(__dirname, '..');
 const outputPath = path.resolve(sourceRoot, '..', 'metromind-3d.html');
 const sharedThemePath = path.resolve(sourceRoot, '..', 'theme.css');
 const localThemePath = path.resolve(sourceRoot, 'css/theme.css');
+const sharedThemeScriptPath = path.resolve(sourceRoot, '..', 'theme.js');
+const localThemeScriptPath = path.resolve(sourceRoot, 'js/theme.js');
 const normalize = value => value.replace(/\r\n?/g, '\n');
 const isRemote = value => /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(value);
 
@@ -60,7 +62,9 @@ function buildStandalone() {
 
 function checkStandalone() {
   return fs.existsSync(outputPath) && fs.existsSync(localThemePath) &&
+    fs.existsSync(localThemeScriptPath) &&
     normalize(fs.readFileSync(sharedThemePath, 'utf8')) === normalize(fs.readFileSync(localThemePath, 'utf8')) &&
+    normalize(fs.readFileSync(sharedThemeScriptPath, 'utf8')) === normalize(fs.readFileSync(localThemeScriptPath, 'utf8')) &&
     normalize(fs.readFileSync(outputPath, 'utf8')) === buildStandalone();
 }
 
@@ -79,6 +83,7 @@ if (require.main === module) {
       }
     } else {
       fs.copyFileSync(sharedThemePath, localThemePath);
+      fs.copyFileSync(sharedThemeScriptPath, localThemeScriptPath);
       const html = buildStandalone();
       fs.writeFileSync(outputPath, html, 'utf8');
       console.log(`Built metromind-3d.html (${Buffer.byteLength(html).toLocaleString('en-US')} bytes).`);
