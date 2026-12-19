@@ -4,10 +4,60 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f1f5fa">
-  <meta name="description" content="Explore the same pathfinding run in 2D Grid Lab and 3D City Studio. Build maps, compare nine algorithms, and train a Q-learning agent.">
+  <meta name="description" content="Explore MetroMind AI, a pathfinding and reinforcement learning simulator. Compare nine search algorithms in a 2D grid and 3D city, and train a Q-learning agent.">
+  <meta name="robots" content="index, follow">
   <meta name="google-site-verification" content="3zCPPJOKAet2D_y2Cp_ZQlfQMbExNfv8vYU0je-PF7I">
-  <title>MetroMind AI · Pathfinding &amp; Reinforcement Learning</title>
+  <title>MetroMind AI: Pathfinding and Reinforcement Learning</title>
+  <link rel="canonical" href="https://ayaan-22.github.io/MetroMind-AI/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MetroMind AI">
+  <meta property="og:title" content="MetroMind AI: Pathfinding and Reinforcement Learning">
+  <meta property="og:description" content="Explore MetroMind AI, a pathfinding and reinforcement learning simulator. Compare nine search algorithms in a 2D grid and 3D city, and train a Q-learning agent.">
+  <meta property="og:url" content="https://ayaan-22.github.io/MetroMind-AI/">
+  <meta property="og:image" content="https://ayaan-22.github.io/MetroMind-AI/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MetroMind AI pathfinding simulator, with a 2D grid and 3D city route preview">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MetroMind AI: Pathfinding and Reinforcement Learning">
+  <meta name="twitter:description" content="Explore MetroMind AI, a pathfinding and reinforcement learning simulator. Compare nine search algorithms in a 2D grid and 3D city, and train a Q-learning agent.">
+  <meta name="twitter:image" content="https://ayaan-22.github.io/MetroMind-AI/og-image.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23F1F5FA'/><path fill='%232457A5' d='M6 20h5v8H6zm8-9h5v15h-5zm8 3h5v10h-5z'/></svg>">
+  <link rel="manifest" href="site.webmanifest">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://ayaan-22.github.io/MetroMind-AI/#owner",
+        "name": "Ayaan Irfan",
+        "sameAs": [
+          "https://github.com/Ayaan-22",
+          "https://linkedin.com/in/ayaan-irfan-819416227"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://ayaan-22.github.io/MetroMind-AI/#website",
+        "url": "https://ayaan-22.github.io/MetroMind-AI/",
+        "name": "MetroMind AI",
+        "inLanguage": "en",
+        "publisher": { "@id": "https://ayaan-22.github.io/MetroMind-AI/#owner" }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://ayaan-22.github.io/MetroMind-AI/#software",
+        "name": "MetroMind AI",
+        "description": "A browser-based pathfinding and reinforcement learning simulator with 2D Grid Lab and 3D City Studio editions.",
+        "url": "https://ayaan-22.github.io/MetroMind-AI/",
+        "codeRepository": "https://github.com/Ayaan-22/MetroMind-AI",
+        "programmingLanguage": "JavaScript",
+        "author": { "@id": "https://ayaan-22.github.io/MetroMind-AI/#owner" }
+      }
+    ]
+  }
+  </script>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="3d/css/select.css">
@@ -66,7 +116,7 @@
 
       <article class="city-edition" aria-labelledby="city-title">
         <div class="preview city-preview" id="city-preview" aria-busy="true">
-          <img class="preview-photo" id="city-snapshot" data-src="dashboard/city-studio-poster.webp" alt="Example City Studio blue-hour view of Downtown at peak traffic" hidden>
+          <img class="preview-photo" id="city-snapshot" data-src="dashboard/city-studio-poster.webp" alt="Example City Studio blue-hour view of Downtown at peak traffic" width="871" height="558" loading="lazy" decoding="async" hidden>
           <canvas id="city-canvas" aria-label="Interactive 3D view of the shared Downtown route" hidden></canvas>
           <div class="preview-loading" id="city-loading" role="status">
             <span class="preview-spinner" aria-hidden="true"></span>
@@ -109,7 +159,7 @@
           <a class="grid-launch" id="open-grid" href="metromind-2d.html?rush-hour=clear">Open Grid Lab</a>
         </header>
         <div class="preview grid-preview" id="grid-preview" aria-busy="true">
-          <img class="preview-photo" id="grid-snapshot" data-src="dashboard/grid-lab-poster.webp" alt="Example Grid Lab view of the Downtown peak-hour detour" hidden>
+          <img class="preview-photo" id="grid-snapshot" data-src="dashboard/grid-lab-poster.webp" alt="Example Grid Lab view of the Downtown peak-hour detour" width="422" height="224" loading="lazy" decoding="async" hidden>
           <canvas id="grid-canvas" role="img" aria-label="Overhead view of the shared Downtown route" hidden></canvas>
           <div class="preview-loading" id="grid-loading" role="status">
             <span class="preview-spinner" aria-hidden="true"></span>

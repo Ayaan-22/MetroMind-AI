@@ -4,9 +4,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="MetroMind AI — Advanced Pathfinding & RL Simulator v11" />
+    <meta name="description" content="Explore MetroMind AI 2D Grid Lab, a pathfinding tool to compare search algorithms, edit weighted terrain, and test dynamic route replanning in your browser." />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#f1f5fa" />
-    <title>MetroMind AI · 2D Grid Lab</title>
+    <title>MetroMind AI 2D Grid Lab: Interactive Pathfinding Simulator</title>
+    <link rel="canonical" href="https://ayaan-22.github.io/MetroMind-AI/metromind-2d.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MetroMind AI" />
+    <meta property="og:title" content="MetroMind AI 2D Grid Lab: Interactive Pathfinding Simulator" />
+    <meta property="og:description" content="Explore MetroMind AI 2D Grid Lab, a pathfinding tool to compare search algorithms, edit weighted terrain, and test dynamic route replanning in your browser." />
+    <meta property="og:url" content="https://ayaan-22.github.io/MetroMind-AI/metromind-2d.html" />
+    <meta property="og:image" content="https://ayaan-22.github.io/MetroMind-AI/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MetroMind AI pathfinding simulator, with a 2D grid and 3D city route preview" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MetroMind AI 2D Grid Lab: Interactive Pathfinding Simulator" />
+    <meta name="twitter:description" content="Explore MetroMind AI 2D Grid Lab, a pathfinding tool to compare search algorithms, edit weighted terrain, and test dynamic route replanning in your browser." />
+    <meta name="twitter:image" content="https://ayaan-22.github.io/MetroMind-AI/og-image.png" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23F1F5FA'/><path fill='%232457A5' d='M6 20h5v8H6zm8-9h5v15h-5zm8 3h5v10h-5z'/></svg>">
     <script>
 /* Shared appearance presets for all three MetroMind entry points. */
@@ -663,6 +678,7 @@ button:focus-visible {
 .theme-sun, [data-theme-mode="light"] .theme-moon { display: none; }
 [data-theme-mode="light"] .theme-sun { display: inline; }
 .app-title {
+  margin: 0;
   color: var(--mm-accent);
   font-size: 15px;
   font-weight: 650;
@@ -2992,7 +3008,7 @@ body.fullscreen .statusbar {
         <button class="icon-btn" id="sidebarToggleBtn" title="Toggle sidebar (Tab)" aria-label="Toggle sidebar"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button>
         <span class="mm-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="title-block">
-          <div class="app-title mm-wordmark">MetroMind AI</div>
+          <h1 class="app-title mm-wordmark">MetroMind AI</h1>
           <div class="app-sub">Grid Lab · 2D</div>
         </div>
       </div>

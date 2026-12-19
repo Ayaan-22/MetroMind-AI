@@ -170,6 +170,7 @@ button:focus-visible {
 .theme-sun, [data-theme-mode="light"] .theme-moon { display: none; }
 [data-theme-mode="light"] .theme-sun { display: inline; }
 .app-title {
+  margin: 0;
   color: var(--mm-accent);
   font-size: 15px;
   font-weight: 650;
