@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ayaan-22.github.io/MetroMind-AI/sitemap.xml
+Sitemap: {{SITE_BASE_URL}}sitemap.xml

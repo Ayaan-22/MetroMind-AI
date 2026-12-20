@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://ayaan-22.github.io/MetroMind-AI/</loc>
+    <loc>{{SITE_BASE_URL}}</loc>
   </url>
   <url>
-    <loc>https://ayaan-22.github.io/MetroMind-AI/metromind-2d.html</loc>
+    <loc>{{SITE_BASE_URL}}metromind-2d.html</loc>
   </url>
   <url>
-    <loc>https://ayaan-22.github.io/MetroMind-AI/metromind-3d.html</loc>
+    <loc>{{SITE_BASE_URL}}metromind-3d.html</loc>
   </url>
 </urlset>
